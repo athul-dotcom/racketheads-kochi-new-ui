@@ -553,26 +553,60 @@
     addEventListener("scroll", pickCurrent, { passive: true }); pickCurrent();
   }
 
-  /* ---------- Session phases: swipe / arrow carousel ---------- */
+  /* ---------- Session phases: scrolling down slides the cards sideways ----------
+     When the four cards don't fit across the screen, the section pins in place and the
+     page's vertical scroll moves the cards left; after the last card the page carries on.
+     Wide screens (all cards fit) and reduced-motion users keep the plain row / swipe. */
   const hs = $("#hscroll");
   if (hs) {
-    const hview = $("#hview"), hbar = $("#hbar"), prev = $("#hPrev"), next = $("#hNext");
+    const pin = $("#hpin"), hview = $("#hview"), track = $("#steps");
+    const hbar = $("#hbar"), prev = $("#hPrev"), next = $("#hNext");
+    let max = 0, pinned = false;
     const stepW = () => { const c = $(".step", hview); return c ? c.getBoundingClientRect().width + 18 : 300; };
-    const update = () => {
-      hs.style.setProperty("--vw", document.documentElement.clientWidth + "px");
-      const max = hview.scrollWidth - hview.clientWidth;
-      hs.classList.toggle("is-static", max <= 2);
-      hbar.style.transform = `scaleX(${max > 0 ? Math.min(1, hview.scrollLeft / max) : 1})`;
-      prev.disabled = hview.scrollLeft <= 2;
-      next.disabled = hview.scrollLeft >= max - 2;
+    const progress = () => {
+      if (!pinned) return max > 0 ? hview.scrollLeft / max : 1;
+      const top = parseFloat(pin.style.top) || 0;
+      return Math.min(1, Math.max(0, (top - hs.getBoundingClientRect().top) / max));
     };
-    prev.addEventListener("click", () => hview.scrollBy({ left: -stepW(), behavior: reduce ? "auto" : "smooth" }));
-    next.addEventListener("click", () => hview.scrollBy({ left: stepW(), behavior: reduce ? "auto" : "smooth" }));
-    hview.addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
-    update();
-    if (document.fonts) document.fonts.ready.then(update);
-    addEventListener("load", update);
+    const render = () => {
+      const p = progress();
+      if (pinned) track.style.transform = `translate3d(${-p * max}px, 0, 0)`;
+      hbar.style.transform = `scaleX(${max > 0 ? p : 1})`;
+      prev.disabled = p <= 0.005;
+      next.disabled = p >= 0.995;
+    };
+    const measure = () => {
+      hs.style.setProperty("--vw", document.documentElement.clientWidth + "px");
+      track.style.transform = "";
+      hs.style.height = ""; pin.style.top = "";
+      hs.classList.remove("is-pinned", "is-static"); // measure the natural row, not the previous layout
+      max = Math.max(0, hview.scrollWidth - hview.clientWidth);
+      hs.classList.toggle("is-static", max <= 2);
+      pinned = max > 2 && !reduce;
+      if (pinned) {
+        hs.classList.add("is-pinned");
+        hview.scrollLeft = 0;
+        const ph = pin.offsetHeight, vh = innerHeight;
+        // keep the block centred on screen while it is pinned (or its bottom in view if it is taller than the screen)
+        pin.style.top = (ph <= vh ? Math.round((vh - ph) / 2) : vh - ph - 12) + "px";
+        hs.style.height = ph + max + "px"; // one pixel of scrolling = one pixel of sideways travel
+      }
+      render();
+    };
+    // Prev / Next: move one card (by scrolling the page while pinned, or the strip otherwise)
+    const nudge = (dir) => {
+      if (!pinned) return hview.scrollBy({ left: dir * stepW(), behavior: reduce ? "auto" : "smooth" });
+      const target = scrollY + dir * stepW();
+      if (lenis) lenis.scrollTo(target, { duration: 0.8 }); else window.scrollTo({ top: target, behavior: "smooth" });
+    };
+    prev.addEventListener("click", () => nudge(-1));
+    next.addEventListener("click", () => nudge(1));
+    hview.addEventListener("scroll", () => { if (!pinned) render(); }, { passive: true });
+    addEventListener("scroll", () => { if (pinned) render(); }, { passive: true });
+    let mt; addEventListener("resize", () => { clearTimeout(mt); mt = setTimeout(measure, 120); });
+    measure();
+    if (document.fonts) document.fonts.ready.then(measure);
+    addEventListener("load", measure);
   }
 
   /* ---------- "About us": shuttlecocks served one after another, like a high serve ---------- */

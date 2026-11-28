@@ -1588,3 +1588,9 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 
 /* ---------- "About us" shuttlecock burst ---------- */
 .cork-fly { position: fixed; bottom: -40px; z-index: 9000; height: auto; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 10px 18px rgba(20, 11, 38, .35)); }
+
+/* ---------- Session cards: pinned while scrolling slides them sideways ---------- */
+.hscroll.is-pinned .hscroll__pin { position: sticky; }
+.hscroll.is-pinned .hscroll__viewport { overflow: hidden; scroll-snap-type: none; touch-action: pan-y; }
+.hscroll.is-pinned .steps { will-change: transform; }
+.hscroll.is-pinned .hscroll__bar span { transition: none; }
