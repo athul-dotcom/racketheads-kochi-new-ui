@@ -350,7 +350,7 @@
       : list;
     grid.innerHTML = items.map((it, i) => {
       const badge = "";
-      const cap = it.caption ? `<span class="tile__cap">${esc(it.caption)}</span>` : "";
+      const cap = ""; // no name labels on the tiles (names stay as alt text for screen readers)
       if (it.ph) return `<div class="tile tile--ph reveal" data-type="${it.type}" style="height:${it.h}px"><div>${shuttle}<p>${esc(it.caption)}</p></div>${badge}</div>`;
       const media = it.type === "video" && !it.link
         ? (it.poster
@@ -618,7 +618,7 @@
     let serving = false;
     function serve(i) {
       const W = innerWidth, H = innerHeight;
-      const size = Math.round(Math.min(140, Math.max(66, W * 0.1)));
+      const size = Math.round(Math.min(84, Math.max(42, W * 0.06))); // small, like a real shuttle in flight
       const fromLeft = i % 2 === 0;           // alternate: bottom-left, bottom-right, ...
       const dir = fromLeft ? 1 : -1;
       const img = document.createElement("img");
