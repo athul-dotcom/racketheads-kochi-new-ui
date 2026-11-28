@@ -73,7 +73,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           {
             resource_type: 'auto',
             public_id: `${Date.now()}_${sanitizedName}`,
-            folder: 'twb_gallery',
+            folder: 'rhk_gallery',
           },
           (error, result) => {
             if (error) reject(error);

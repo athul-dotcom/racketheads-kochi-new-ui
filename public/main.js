@@ -16,9 +16,25 @@
   const bk = S.booking || { open: false };
   const fb = S.feedback || { open: false };
   const homeTag = $("#join .book__tag");
+  const joinBookBtn = $("#joinBookBtn");
+  const joinWaBtn = $("#joinWaBtn");
   function applyBooking(open, ev) {
     $$(".booking__state").forEach((el) => { el.hidden = (el.dataset.state === "open") !== !!open; });
-    if (homeTag) homeTag.textContent = open ? "Registration open" : "Next slots open mid-week";
+    if (homeTag) homeTag.textContent = open ? "Registration open" : "Ready to step on court?";
+    if (joinBookBtn) {
+      if (open) {
+        joinBookBtn.textContent = "Book a Session";
+        joinBookBtn.href = S.links.book || "/book";
+        joinBookBtn.removeAttribute("target");
+        joinBookBtn.removeAttribute("rel");
+      } else {
+        joinBookBtn.textContent = "Join WhatsApp Broadcast";
+        joinBookBtn.href = S.links.whatsappGroup || "#";
+        joinBookBtn.target = "_blank";
+        joinBookBtn.rel = "noopener";
+      }
+    }
+    if (joinWaBtn) joinWaBtn.hidden = !open;
     const info = $("#eventInfo");
     if (info && ev) {
       const when = ev.date ? new Date(ev.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "";
@@ -40,7 +56,7 @@
     return fetch(u, { cache: "no-store", signal: ac && ac.signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null).finally(() => clearTimeout(t));
   };
   /* ---------- Home: Upcoming events (from the club's dashboard) ---------- */
-  const evList = $("#eventsList"), evEmpty = $("#eventsEmpty"), evBook = $("#eventsBook"), evBookBtn = $("#eventsBookBtn");
+  const evList = $("#eventsList"), evEmpty = $("#eventsEmpty"), evKicker = $("#eventsKicker");
   const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
   const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   /* Session timing, in India time, read from the admin's free-text time ("6:00 AM - 9:00 AM", "6-9 AM", "17:00-19:00").
@@ -97,8 +113,7 @@
     list = list.filter((ev) => phaseOf(ev) !== "gone");
     lastEvents = list;
     const anyOpen = list.some((ev) => ev.open && phaseOf(ev) === "upcoming");
-    if (evBook) evBook.hidden = false;
-    if (evBookBtn) evBookBtn.href = anyOpen ? regUrl : (S.links.book || "book.html");
+    if (evKicker) evKicker.textContent = anyOpen ? "Pick a weekend slot and lock in your spot." : "Weekend slots drop ahead of each session.";
     if (!list.length) { evList.innerHTML = ""; if (evEmpty) evEmpty.hidden = false; return; }
     if (evEmpty) evEmpty.hidden = true;
     evList.innerHTML = list.map((ev) => {

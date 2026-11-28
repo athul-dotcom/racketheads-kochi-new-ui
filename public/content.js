@@ -35,10 +35,9 @@ window.SITE = {
 
   // ---------- ABOUT US ----------
   about: {
-    // EDIT ME: tell your real story — who started it, when, why.
     paragraphs: [
-      "RacketHeads Kochi started with a simple idea: weekends are better with a racket in hand. What began as a few friends booking a court together has grown into a community of players from every corner of Kochi.",
-      "Beginners rally next to seasoned smashers. Strangers become doubles partners, and doubles partners become friends. We bring the courts, the shuttles and the matchmaking — you bring the energy.",
+      "Finding a good game shouldn't mean chasing down court slots, texting five group chats, or feeling awkward walking onto a court alone. RacketHeads Kochi started to make weekend badminton effortless—bringing together working professionals, casual players, and regular rallyers for structured games and easygoing company.",
+      "Whether you are picking up a racket again after a break or looking for brisk, competitive doubles on a Saturday or Sunday, there is a spot for you in the rotation.",
     ],
     founders: "EDIT ME — founders' names",
     since: "EDIT ME — year",
@@ -53,20 +52,19 @@ window.SITE = {
   ],
 
   // ---------- WHAT WE'VE DONE (timeline) ----------
-  // EDIT ME: replace with your real events, newest first.
   journey: [
-    { title: "Warm up together", text: "We start as a group: light jogging, stretches and a few easy rallies to shake off the week and loosen up." },
-    { title: "Game sessions", text: "Doubles and friendly matches across the courts. Everyone gets to play, improve their game and meet someone new." },
-    { title: "Refreshments & catch-up", text: "Refreshments and a breather between games. This is where strangers become friends and plans for next weekend are made." },
-    { title: "Cool down", text: "Easy stretches to unwind and recover after the final game." },
+    { title: "Fair Rotations, Real Rallies", text: "Balanced pairings and steady court time so nobody is stuck waiting forever or feeling mismatched." },
+    { title: "Zero-Pressure Courts", text: "Friendly, encouraging energy whether you are learning footwork or chasing fast smashes." },
+    { title: "Weekend Reset", text: "A reliable break from screens and weekday routines with people who actually look forward to seeing you again." },
+    { title: "Easygoing Post-Game Catch-Ups", text: "Unwind after the last rally, trade laughs over a drink, and let the hangout stretch past the final whistle." },
   ],
 
   // ---------- A SESSION, STEP BY STEP ----------
   session: [
-    { title: "Arrive & Check-in", text: "Show your digital ticket QR at the desk and get your court allocation." },
-    { title: "Warm-up", text: "A guided warm-up to loosen up and get ready to play." },
-    { title: "Game sessions", text: "Doubles and open play across the courts. The format can change each week depending on the group and whoever is running the session." },
-    { title: "Cool down", text: "Easy stretches to finish the session." },
+    { title: "Arrival & Check-In (15 mins early)", text: "Drop your bag, lace up your non-marking shoes, and meet the crew before court time begins." },
+    { title: "Guided Group Warm-Up", text: "Light footwork, dynamic stretches, and quick knock-ups to loosen up and get your timing right." },
+    { title: "Skill-Matched Doubles Rotations & Fun Games", text: "Fast-paced, balanced doubles pairings that rotate smoothly so everyone gets steady court time, mixed with interactive mini-games that spark laughs and help build camaraderie across the group." },
+    { title: "Cool-Down & Hangout", text: "Wind down after the final point, grab refreshments, and catch up with fellow players off the court." },
   ],
 
   inclusions: [

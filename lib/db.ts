@@ -59,9 +59,9 @@ export interface Player {
   payment_status?: 'Paid' | 'Pending' | 'Free';
 }
 
-const ROSTER_KEY = 'twb_roster';
-const EVENTS_KEY = 'twb_events';
-const FEEDBACK_KEY = 'twb_feedbacks';
+const ROSTER_KEY = 'rhk_roster';
+const EVENTS_KEY = 'rhk_events';
+const FEEDBACK_KEY = 'rhk_feedbacks';
 
 export interface Feedback {
   id: string;
@@ -216,21 +216,21 @@ export async function upsertPlayer(player: Player): Promise<void> {
   await savePlayers(players);
 }
 
-// Generate the next Player ID (e.g., TWB-001)
+// Generate the next Player ID (e.g., RHK-001)
 export async function generateNextPlayerId(): Promise<string> {
   const players = await getPlayers();
   let maxId = 0;
 
   for (const player of players) {
-    if (player.id.startsWith('TWB-')) {
-      const num = parseInt(player.id.replace('TWB-', ''), 10);
+    if (player.id.startsWith('RHK-') || player.id.startsWith('TWB-')) {
+      const num = parseInt(player.id.replace(/^(RHK-|TWB-)/, ''), 10);
       if (!isNaN(num) && num > maxId) {
         maxId = num;
       }
     }
   }
 
-  return `TWB-${(maxId + 1).toString().padStart(3, '0')}`;
+  return `RHK-${(maxId + 1).toString().padStart(3, '0')}`;
 }
 
 export interface PendingRegistration {
@@ -319,7 +319,7 @@ export interface GalleryItem {
   createdAt: string;
 }
 
-const GALLERY_KEY = 'twb_gallery';
+const GALLERY_KEY = 'rhk_gallery';
 
 export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
   {
@@ -431,8 +431,8 @@ export async function saveGalleryItems(items: GalleryItem[]): Promise<void> {
 
 // --- Analytics Tracking ---
 
-const VIEWS_KEY = 'twb_analytics:total_views';
-const LOCATIONS_KEY = 'twb_analytics:locations';
+const VIEWS_KEY = 'rhk_analytics:total_views';
+const LOCATIONS_KEY = 'rhk_analytics:locations';
 
 export async function incrementPageView(location?: string): Promise<void> {
   await kv.incr(VIEWS_KEY);
@@ -493,7 +493,7 @@ export interface FeedbackSettings {
   customQuestionOptions: string[];
 }
 
-const FEEDBACK_SETTINGS_KEY = 'twb_feedback_settings';
+const FEEDBACK_SETTINGS_KEY = 'rhk_feedback_settings';
 
 export async function getFeedbackSettings(): Promise<FeedbackSettings> {
   const data = await kv.get(FEEDBACK_SETTINGS_KEY);
