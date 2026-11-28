@@ -6,6 +6,7 @@ import Script from 'next/script';
 import RHShell from '@/components/rh/Shell';
 import { checkName, checkEmail, checkPhone, checkAge } from '@/lib/validate';
 import { sessionPhase } from '@/lib/sessionTime';
+import { checkEmailDeliverable } from '@/lib/emailCheck';
 
 type EventStatus = {
   id: string;
@@ -110,14 +111,38 @@ export default function Register() {
     setFieldErrors(prev => ({ ...prev, [name]: msg }));
     return msg;
   };
+  // Deeper email check (typos, temporary inboxes, domains that can't receive mail) so QR passes arrive
+  const [emailIssue, setEmailIssue] = useState<{ error: string; suggestion: string | null; hard: boolean } | null>(null);
+  const [emailKept, setEmailKept] = useState('');   // the address the player confirmed is right ("Keep mine")
+  const [emailChecking, setEmailChecking] = useState(false);
+  const runEmailCheck = async (value: string) => {
+    if (checkEmail(value)) return null;               // format problems are shown by the normal check
+    setEmailChecking(true);
+    try {
+      const r = await checkEmailDeliverable(value);
+      const issue = r.error && !(r.hard === false && emailKept === value.trim()) ? r : null;
+      setEmailIssue(issue);
+      return issue;
+    } finally { setEmailChecking(false); }
+  };
+  const useSuggestedEmail = (suggestion: string) => {
+    const newFormData = { ...formData, email: suggestion };
+    setFormData(newFormData);
+    localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
+    setEmailIssue(null);
+    setFieldErrors(prev => ({ ...prev, email: '' }));
+  };
+
   const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
     const v = e.target.value.trim();
     // only nag once something has been typed; empty fields are flagged when the form is sent
     if (v && v !== '+91') checkField(e.target.name, e.target.value);
+    if (e.target.name === 'email' && v && !checkEmail(v)) runEmailCheck(v);
   };
   const fieldError = (name: string) => fieldErrors[name] ? <span className="reg-field-err" id={`err-${name}`} role="alert">{fieldErrors[name]}</span> : null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (e.target.name === 'email' && emailIssue) setEmailIssue(null);
     if (fieldErrors[e.target.name]) checkField(e.target.name, e.target.value);
     const newFormData = { ...formData, [e.target.name]: e.target.value };
     setFormData(newFormData);
@@ -216,6 +241,16 @@ export default function Register() {
       const el = document.getElementById(`reg-${firstBad}`) || document.getElementById(`grp-${firstBad}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.focus({ preventScroll: true });
+      return;
+    }
+
+    // Make sure the QR pass can actually be delivered to this email
+    const emailProblem = await runEmailCheck(formData.email);
+    if (emailProblem) {
+      setError("Please check your email address so your QR pass reaches you.");
+      const el = document.getElementById('reg-email');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (el as HTMLInputElement | null)?.focus({ preventScroll: true });
       return;
     }
 
@@ -368,6 +403,8 @@ export default function Register() {
   const frame = (body: React.ReactNode) => (
     <RHShell page="book">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      {/* the email check looks up the email's domain here; connecting early makes the first check quick */}
+      <link rel="preconnect" href="https://cloudflare-dns.com" crossOrigin="anonymous" />
       <section className="page-hero legal-hero book-hero" id="hero">
         <div className="page-hero__inner">
           <h1>Register</h1>
@@ -567,7 +604,7 @@ export default function Register() {
                   </div>
                 )}
               </div>
-              <div className="reg-fee"><small>Session pass</small><b>₹{selectedEvent.amount ?? 150}</b></div>
+              <div className="reg-fee"><small>Session pass</small><b>{selectedEvent.requiresPayment === false ? 'Free' : `₹${selectedEvent.amount ?? 150}`}</b></div>
             </div>
             <div className="reg-only-desktop">{essentials}</div>
             <div className="reg-only-desktop">{help}</div>
@@ -590,8 +627,24 @@ export default function Register() {
                   </div>
                   <div className="reg-field">
                     <label htmlFor="reg-email">Email address <i>*</i></label>
-                    <input id="reg-email" className="reg-input" type="email" name="email" required value={formData.email} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'err-email' : undefined} placeholder="name@example.com" autoComplete="email" />
+                    <input id="reg-email" className="reg-input" type="email" name="email" required value={formData.email} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.email || !!emailIssue} aria-describedby={fieldErrors.email ? 'err-email' : undefined} placeholder="name@example.com" autoComplete="email" />
                     {fieldError('email')}
+                    {!fieldErrors.email && emailChecking && <span className="reg-field-note">Checking your email…</span>}
+                    {!fieldErrors.email && emailIssue && (
+                      <span className="reg-field-err" id="err-email-deliver" role="alert">
+                        {emailIssue.error}
+                        {(emailIssue.suggestion || !emailIssue.hard) && (
+                          <span className="reg-email-actions">
+                            {emailIssue.suggestion && (
+                              <button type="button" className="reg-chip-btn" onClick={() => useSuggestedEmail(emailIssue.suggestion!)}>Use {emailIssue.suggestion}</button>
+                            )}
+                            {!emailIssue.hard && (
+                              <button type="button" className="reg-chip-btn reg-chip-btn--ghost" onClick={() => { setEmailKept(formData.email.trim()); setEmailIssue(null); }}>Keep mine</button>
+                            )}
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </div>
                   <div className="reg-field">
                     <label htmlFor="reg-phone">WhatsApp number <i>*</i></label>

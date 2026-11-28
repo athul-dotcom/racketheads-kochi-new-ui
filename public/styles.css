@@ -1594,3 +1594,11 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .hscroll.is-pinned .hscroll__viewport { overflow: hidden; scroll-snap-type: none; touch-action: pan-y; }
 .hscroll.is-pinned .steps { will-change: transform; }
 .hscroll.is-pinned .hscroll__bar span { transition: none; }
+
+/* ---------- Register: email delivery check ---------- */
+.reg-field-note { display: block; font-size: .85rem; color: var(--muted); }
+.reg-email-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.reg-chip-btn { font: 600 .85rem var(--body); padding: .5em 1em; border-radius: 999px; cursor: pointer; border: 1.5px solid var(--ink); background: var(--ink); color: var(--white); transition: background .2s, color .2s; }
+.reg-chip-btn:hover { background: #2a1856; }
+.reg-chip-btn--ghost { background: transparent; color: var(--ink); border-color: rgba(59, 36, 112, .35); }
+.reg-chip-btn--ghost:hover { background: rgba(59, 36, 112, .06); }

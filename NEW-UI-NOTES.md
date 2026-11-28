@@ -38,4 +38,9 @@ The backend (APIs, admin, Razorpay, emails, QR codes) is unchanged, except for o
 
 - If a session is cancelled, delete the event; closing registration means "the session is still on".
 - The form checks run in the browser. Adding the same checks in `/api/register` and `/api/feedback` would make them complete.
+- **Email on Register (`lib/emailCheck.ts`):** before payment, the site checks the email so the QR pass can be delivered.
+  - Common typos are caught (`gmial.com` suggests `gmail.com`).
+  - Temporary-inbox services are refused.
+  - The domain must accept mail. This uses a public DNS lookup (Cloudflare DNS over HTTPS); only the part after the `@` is looked up.
+  - It can't prove that a mailbox like `xyz@gmail.com` really exists. For that, send a 6-digit code to the email and ask for it before payment (one-time code, done on the server with the existing mailer).
 - Five gallery uploads in the dashboard are the same iPhone HEIC photo saved with a .jpg name. Chrome can't show them, so they're skipped.
