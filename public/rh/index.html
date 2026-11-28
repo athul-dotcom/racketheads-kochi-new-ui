@@ -14,9 +14,88 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="preload" as="image" href="/assets/logo-web.png" fetchpriority="high" />
+  <link rel="stylesheet" href="/styles.css?v=20261128p" />
 </head>
 <body>
+  <!-- RH LOADER: shared by every page (sync-to-nextjs.py copies it into the app's React pages too) -->
+  <style>
+    /* Smooth loader: kept in the page so it never waits on a cached stylesheet.
+       Hidden unless the script below turns it on (refresh or first page in this tab). */
+    .loader {
+      position: fixed; inset: 0; z-index: 9999; display: none; place-items: center;
+      background: radial-gradient(120% 90% at 50% 40%, var(--ink-deep, #24134A) 0%, var(--night, #140B26) 70%);
+      transition: opacity .8s cubic-bezier(.2, .8, .2, 1), visibility .8s, transform .9s cubic-bezier(.2, .8, .2, 1);
+    }
+    html.rh-loader .loader { display: grid; }
+    .loader__inner { display: grid; justify-items: center; gap: 26px; }
+    .loader__logo {
+      width: clamp(170px, 34vw, 300px); max-width: none; height: auto;
+      opacity: 0; transform: translateY(14px) scale(.94);
+      filter: drop-shadow(0 10px 40px rgba(236, 217, 117, .18));
+      animation: loaderIn 1s cubic-bezier(.2, .8, .2, 1) .1s forwards, loaderBreathe 2.4s ease-in-out 1.1s infinite;
+    }
+    .loader__bar { display: block; width: clamp(120px, 22vw, 180px); height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; opacity: 0; animation: loaderFade .6s ease .5s forwards; }
+    .loader__bar i { display: block; width: 40%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--yellow, #ECD975), transparent); animation: loaderSweep 1.3s ease-in-out infinite; }
+    .loader.is-done { opacity: 0; visibility: hidden; transform: scale(1.03); }
+    .loader.is-done .loader__logo { animation: none; opacity: 1; transform: scale(1.06); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+    html.is-loading, html.is-loading body { overflow: hidden; }
+    html.is-loading .hero__title .line > span, html.is-loading .hero .kicker, html.is-loading .hero__sub { animation-play-state: paused; }
+    @keyframes loaderIn { to { opacity: 1; transform: none; } }
+    @keyframes loaderBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+    @keyframes loaderFade { to { opacity: 1; } }
+    @keyframes loaderSweep { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .loader__logo { animation: loaderFade .4s ease forwards; transform: none; }
+      .loader__bar i { animation: none; width: 100%; }
+    }
+  </style>
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <img class="loader__logo" src="/assets/logo-web.png" alt="" width="700" height="383" />
+      <span class="loader__bar"><i></i></span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var root = document.documentElement, el = document.getElementById("loader");
+      var seen = false, reload = false;
+      try { seen = sessionStorage.getItem("rh-seen") === "1"; sessionStorage.setItem("rh-seen", "1"); } catch (e) {}
+      try { var nav = performance.getEntriesByType("navigation")[0]; reload = !!nav && nav.type === "reload"; } catch (e) {}
+      // A refresh always starts this same page from the top (no jumping back to where you were)
+      if (reload) {
+        try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+        if (location.hash) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        window.scrollTo(0, 0);
+      }
+      // Show the loader only on a refresh or the first page someone opens in this tab,
+      // not when they click from one page to another.
+      if (!el || (seen && !reload)) return;
+      root.classList.add("rh-loader", "is-loading");
+      var start = Date.now(), done = false;
+      function finish() {
+        if (done) return; done = true;
+        var wait = Math.max(0, 1600 - (Date.now() - start));
+        setTimeout(function () {
+          el.classList.add("is-done");
+          root.classList.remove("is-loading");
+          if (reload) window.scrollTo(0, 0);
+          setTimeout(function () { root.classList.remove("rh-loader"); }, 900);
+        }, wait);
+      }
+      function watchVideo() {
+        var v = document.querySelector(".hero video");
+        if (v && v.readyState < 3) { v.addEventListener("canplay", finish, { once: true }); v.addEventListener("error", finish, { once: true }); }
+        else finish();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(watchVideo, 50); });
+      else setTimeout(watchVideo, 50);
+      window.addEventListener("load", finish);
+      setTimeout(finish, 4500);
+    })();
+  </script>
+  <!-- /RH LOADER -->
+
   <!-- Reusable shuttlecock symbol -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="shuttle" viewBox="0 0 64 80">
@@ -51,9 +130,13 @@
 
 
       <div class="hero__copy">
-        <h1 class="hero__title"><span class="line"><span>RacketHeads Kochi</span></span></h1>
-        <p class="hero__sub reveal" style="--d:.35s">A Badminton Community</p>
-        <a class="play reveal" href="#about" style="--d:.55s">About us</a>
+        <h1 class="hero__title hero__title--logo"><span class="line"><span>
+          <picture>
+            <source srcset="/assets/logo-hero.webp" type="image/webp" />
+            <img class="hero__logo" src="/assets/logo-hero.png" alt="RacketHeads Kochi, Badminton Community" width="1400" height="742" fetchpriority="high" decoding="async" />
+          </picture>
+        </span></span></h1>
+        <a class="play reveal" href="#about" style="--d:.45s">About us</a>
       </div>
 
     </section>
@@ -119,6 +202,59 @@
       </div>
     </section>
 
+    <!-- UPCOMING EVENTS: filled from the club's dashboard (/api/registration-status) -->
+    <section class="section events" id="events">
+      <div class="events__head">
+        <p class="eyebrow reveal">Upcoming events</p>
+        <h2 class="reveal">On court soon.</h2>
+        <p class="kicker reveal">Pick a session and grab your spot.</p>
+      </div>
+      <div class="events__list" id="eventsList" aria-live="polite"></div>
+      <div class="events__empty reveal" id="eventsEmpty">
+        <span class="book__tag book__tag--paused">Next slots open mid-week</span>
+        <h3>No sessions open right now.</h3>
+        <p>New weekend sessions are added every week. Join our WhatsApp broadcast to hear first when booking opens.</p>
+        <a class="book__btn book__btn--ghost" data-link="whatsappGroup" href="#" target="_blank" rel="noopener">Join WhatsApp broadcast</a>
+      </div>
+      <div class="events__book reveal" id="eventsBook" hidden>
+        <div>
+          <b>Not booked yet?</b>
+          <span>Anyone can join, from first-timers to regulars. Reserve your spot in a minute.</span>
+        </div>
+        <a class="book__btn" id="eventsBookBtn" href="/book">Book your spot</a>
+      </div>
+    </section>
+
+    <!-- MOMENTS: a taste of the gallery for people who don't use the menu -->
+    <section class="section moments" id="moments">
+      <div class="moments__head">
+        <div>
+          <p class="eyebrow reveal">Moments</p>
+          <h2 class="reveal">Life on court.</h2>
+          <p class="kicker reveal">Smashes, rallies and the people behind them.</p>
+        </div>
+        <a class="book__btn moments__cta moments__cta--top reveal" href="/gallery">See more moments</a>
+      </div>
+      <div class="moments__grid">
+        <a class="mshot mshot--cover reveal" href="/gallery" aria-label="Open the gallery: Full house">
+          <img src="/gallery/photos/photo-04.jpg" alt="RacketHeads Kochi players on court on a full session day" width="2000" height="2000" loading="lazy" decoding="async" />
+          <span class="mshot__cap">Full house</span>
+        </a>
+        <a class="mshot reveal" style="--d:.1s" href="/gallery" aria-label="Open the gallery: Rally time">
+          <img src="/gallery/posters/reel-02.jpg" alt="A fast rally during a RacketHeads Kochi session" loading="lazy" decoding="async" />
+          <span class="mshot__cap">Rally time</span>
+        </a>
+        <a class="mshot reveal" style="--d:.2s" href="/gallery" aria-label="Open the gallery: Team RacketHeads">
+          <img src="/gallery/thumbs/photo-02.jpg" alt="Team RacketHeads together on court" loading="lazy" decoding="async" />
+          <span class="mshot__cap">Team RacketHeads</span>
+        </a>
+      </div>
+      <div class="moments__foot">
+        <p>Photos and reels from our weekend sessions, updated after every game day.</p>
+        <a class="book__btn moments__cta reveal" href="/gallery">See more moments</a>
+      </div>
+    </section>
+
     <!-- BOOK -->
     <section class="section join" id="join">
       <div class="book reveal">
@@ -147,8 +283,11 @@
           <img src="/assets/logo-web.png" alt="" width="700" height="383" />
           <span><b>RacketHeads <em>Kochi</em></b><small>A Badminton Community</small></span>
         </a>
-        <p>RacketHeads Kochi is a weekend badminton community built on three principles: <strong>Play, Compete, Connect.</strong> What began as a small group of friends sharing a court has grown into a welcoming network of players from across Kochi, from first-time beginners to seasoned tournament regulars.</p>
-        <p>Every session is thoughtfully organised, with a guided warm-up, skill-matched doubles and open play on quality indoor courts, followed by time to cool down and catch up. Beyond the game, we are committed to fair play, healthy weekend routines and lasting friendships, creating a space where every player is valued, challenged and encouraged to grow. Whether you come to sharpen your skills, stay active or meet new people, there is always a place for you on our courts.</p>
+        <p>RacketHeads Kochi is a weekend badminton community built on three principles: <strong>Play, Compete, Connect.</strong> From first-time beginners to seasoned tournament regulars, every session brings a guided warm-up, skill-matched doubles and time to catch up after the game. There is always a place for you on our courts.</p>
+        <a class="fcard footer__place" href="https://www.google.com/maps/search/?api=1&amp;query=Kochi%2C%20Kerala%2C%20India" target="_blank" rel="noopener">
+          <span class="soc soc--place fcard__logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></span>
+          <span><b>Kochi, Kerala, India</b><small>Weekend sessions across the city</small></span>
+        </a>
       </div>
 
       <nav class="footer__pages" aria-label="Pages and legal">
@@ -188,7 +327,7 @@
         </a>
       </div>
     </div>
-    <p class="footer__legal">© <span id="year"></span> RacketHeads Kochi. All rights reserved.</p>
+    <p class="footer__legal">© <span id="year"></span> RacketHeads Kochi · Kochi, Kerala, India. All rights reserved.</p>
   </footer>
 
   <!-- Preview window (Mac Quick Look style) -->
@@ -212,7 +351,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="/content.js"></script>
-  <script src="/main.js"></script>
+  <script src="/content.js?v=20261128p"></script>
+  <script src="/main.js?v=20261128p"></script>
 </body>
 </html>

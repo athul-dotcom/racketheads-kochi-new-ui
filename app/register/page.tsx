@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import Script from 'next/script';
 import RHShell from '@/components/rh/Shell';
+import { checkName, checkEmail, checkPhone, checkAge } from '@/lib/validate';
+import { sessionPhase } from '@/lib/sessionTime';
 
 type EventStatus = {
   id: string;
@@ -97,14 +99,33 @@ export default function Register() {
   const [isCheckingStatus, setIsCheckingStatus] = useState(true);
   const [activeEvents, setActiveEvents] = useState<EventStatus[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
+  // an upcoming session whose registration the admin has closed (shown instead of "No Active Sessions")
+  const [closedUpcoming, setClosedUpcoming] = useState<{ name?: string; date?: string; time?: string; venue?: string; live?: boolean } | null>(null);
+
+  // Field checks: message per field, shown under the field
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const FIELD_CHECKS: Record<string, (v: string) => string> = { name: checkName, email: checkEmail, phone: checkPhone, age: checkAge };
+  const checkField = (name: string, value: string) => {
+    const msg = FIELD_CHECKS[name] ? FIELD_CHECKS[name](value) : (value ? '' : 'Please choose an option.');
+    setFieldErrors(prev => ({ ...prev, [name]: msg }));
+    return msg;
+  };
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const v = e.target.value.trim();
+    // only nag once something has been typed; empty fields are flagged when the form is sent
+    if (v && v !== '+91') checkField(e.target.name, e.target.value);
+  };
+  const fieldError = (name: string) => fieldErrors[name] ? <span className="reg-field-err" id={`err-${name}`} role="alert">{fieldErrors[name]}</span> : null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (fieldErrors[e.target.name]) checkField(e.target.name, e.target.value);
     const newFormData = { ...formData, [e.target.name]: e.target.value };
     setFormData(newFormData);
     localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
   };
 
   const handleSelect = (name: string, value: string) => {
+    if (fieldErrors[name]) setFieldErrors(prev => ({ ...prev, [name]: '' }));
     const newFormData = { ...formData, [name]: value };
     setFormData(newFormData);
     localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
@@ -137,9 +158,28 @@ export default function Register() {
         const res = await fetch('/api/registration-status');
         const data = await res.json();
         if (data.success && data.events) {
-          setActiveEvents(data.events);
-          if (data.events.length === 1) {
-            setSelectedEventId(data.events[0].id);
+          // Only sessions that haven't started yet can be booked (a session in progress or over is not offered)
+          const bookable: EventStatus[] = data.events.filter((ev: EventStatus) => sessionPhase(ev.date, ev.time) === 'upcoming');
+          setActiveEvents(bookable);
+          // "Book this session" on the home page links here with ?event=<id>: open that session directly
+          const wanted = new URLSearchParams(window.location.search).get('event');
+          const match = wanted ? bookable.find((ev: EventStatus) => ev.id === wanted && !(ev.eventType === 'doubles' && ev.isFull)) : null;
+          if (match) {
+            setSelectedEventId(match.id);
+          } else if (bookable.length === 1) {
+            setSelectedEventId(bookable[0].id);
+          }
+          // Nothing bookable: if a session is on right now or still coming up, say so (so it doesn't look cancelled)
+          if (bookable.length === 0) {
+            try {
+              const all = await (await fetch('/api/events')).json();
+              const soon = (all?.events || [])
+                .filter((ev: any) => ev && ev.date && ['upcoming', 'live'].includes(sessionPhase(ev.date, ev.time)))
+                .filter((ev: any) => !ev.isActive || sessionPhase(ev.date, ev.time) === 'live')
+                .sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)));
+              const pick = soon.find((ev: any) => ev.id === wanted) || soon.find((ev: any) => sessionPhase(ev.date, ev.time) === 'live') || soon[0] || null;
+              setClosedUpcoming(pick ? { ...pick, live: sessionPhase(pick.date, pick.time) === 'live' } : null);
+            } catch { /* keep the plain "no sessions" message */ }
           }
         }
       } catch (err) {
@@ -162,14 +202,20 @@ export default function Register() {
     const selectedEvent = activeEvents.find(event => event.id === selectedEventId);
     const isDoubles = selectedEvent?.eventType === 'doubles';
 
-    // Validation
-    if (!formData.name || !formData.email || !formData.phone || !formData.age) {
-      setError("Please fill out all required fields before continuing.");
-      return;
-    }
-
-    if (!isDoubles && (!formData.proficiency || !formData.duration || !formData.heardFrom)) {
-      setError("Please fill out all required fields before continuing.");
+    // Validation: check every field and show each problem under its field
+    const fields = ['name', 'email', 'phone', 'age', ...(isDoubles ? [] : ['proficiency', 'duration', 'heardFrom'])];
+    const errs: Record<string, string> = {};
+    fields.forEach(f => {
+      const v = String((formData as any)[f] ?? '');
+      errs[f] = FIELD_CHECKS[f] ? FIELD_CHECKS[f](v) : (v ? '' : 'Please choose an option.');
+    });
+    setFieldErrors(errs);
+    const firstBad = fields.find(f => errs[f]);
+    if (firstBad) {
+      setError("Please check the highlighted fields before continuing.");
+      const el = document.getElementById(`reg-${firstBad}`) || document.getElementById(`grp-${firstBad}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.focus({ preventScroll: true });
       return;
     }
 
@@ -371,7 +417,7 @@ export default function Register() {
         </div>
         <div className="reg-box reg-box--mail">
           <b>Inbox check</b>
-          Please check your <strong>Spam or Junk folder</strong> if the email doesn&apos;t appear in your Primary inbox within a few minutes.
+          Please check your <strong>Spam or Junk folder</strong>{' '}if the email doesn&apos;t appear in your Primary inbox within a few minutes.
         </div>
         <div className="reg-box reg-box--info">
           <p><strong>Cancellation policy:</strong> Refunds are processed if cancelled at least <strong>24 hours</strong> before the scheduled session.</p>
@@ -411,10 +457,35 @@ export default function Register() {
     return frame(
       <div className="book">
         <div className="book__copy">
-          <p className="book__tag book__tag--paused">Registration paused</p>
-          <h2>No Active Sessions</h2>
-          <p className="book__text">There are currently no events open for registration right now.</p>
-          <p className="book__text">New weekend slots open mid-week! Join our WhatsApp broadcast to receive instant priority alerts.</p>
+          {closedUpcoming?.live ? (
+            <>
+              <p className="book__tag book__tag--paused">Happening now</p>
+              <h2>Session in progress.</h2>
+              <p className="book__text">
+                <strong>{closedUpcoming.name || "Today's session"}</strong> is on right now
+                {closedUpcoming.venue ? ` at ${closedUpcoming.venue}` : ''}{closedUpcoming.time ? ` (${closedUpcoming.time})` : ''}. Booking has closed for this one.
+              </p>
+              <p className="book__text">Join our WhatsApp broadcast to hear first when the next slots open.</p>
+            </>
+          ) : closedUpcoming ? (
+            <>
+              <p className="book__tag book__tag--paused">Registration closed</p>
+              <h2>Registration closed.</h2>
+              <p className="book__text">
+                Registration for <strong>{closedUpcoming.name || 'the next session'}</strong> on{' '}
+                <strong>{[formatDate(closedUpcoming.date || ''), closedUpcoming.time].filter(Boolean).join(', ')}</strong>
+                {closedUpcoming.venue ? ` at ${closedUpcoming.venue}` : ''} has closed. The session is still on. See you on court!
+              </p>
+              <p className="book__text">Missed this one? Join our WhatsApp broadcast to hear first when the next slots open.</p>
+            </>
+          ) : (
+            <>
+              <p className="book__tag book__tag--paused">Registration paused</p>
+              <h2>No Active Sessions</h2>
+              <p className="book__text">There are currently no events open for registration right now.</p>
+              <p className="book__text">New weekend slots open mid-week! Join our WhatsApp broadcast to receive instant priority alerts.</p>
+            </>
+          )}
           <div className="booking__ctas">
             <a className="book__btn book__btn--wa" href="https://chat.whatsapp.com/FboiKzrHqxU2E07rWwstnz" target="_blank" rel="noopener noreferrer">
               <span className="book__btn-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={WA_PATH} /></svg></span>Join WhatsApp Broadcast
@@ -510,29 +581,33 @@ export default function Register() {
 
               {error && <div className="reg-error" role="alert">{error}</div>}
 
-              <form onSubmit={handlePayment}>
+              <form onSubmit={handlePayment} noValidate>
                 <div className="reg-fields">
                   <div className="reg-field reg-field--full">
                     <label htmlFor="reg-name">Full name <i>*</i></label>
-                    <input id="reg-name" className="reg-input" type="text" name="name" required value={formData.name} onChange={handleChange} placeholder="e.g. Rahul Nair" autoComplete="name" />
+                    <input id="reg-name" className="reg-input" type="text" name="name" required value={formData.name} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'err-name' : undefined} placeholder="e.g. Rahul Nair" autoComplete="name" />
+                    {fieldError('name')}
                   </div>
                   <div className="reg-field">
                     <label htmlFor="reg-email">Email address <i>*</i></label>
-                    <input id="reg-email" className="reg-input" type="email" name="email" required value={formData.email} onChange={handleChange} placeholder="name@example.com" autoComplete="email" />
+                    <input id="reg-email" className="reg-input" type="email" name="email" required value={formData.email} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'err-email' : undefined} placeholder="name@example.com" autoComplete="email" />
+                    {fieldError('email')}
                   </div>
                   <div className="reg-field">
                     <label htmlFor="reg-phone">WhatsApp number <i>*</i></label>
-                    <input id="reg-phone" className="reg-input" type="tel" name="phone" required value={formData.phone} onChange={handleChange} placeholder="+91 98765 43210" autoComplete="tel" />
+                    <input id="reg-phone" className="reg-input" type="tel" name="phone" required value={formData.phone} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? 'err-phone' : undefined} placeholder="+91 98765 43210" autoComplete="tel" />
+                    {fieldError('phone')}
                   </div>
                   <div className="reg-field reg-field--full">
                     <label htmlFor="reg-age">Age <i>*</i></label>
-                    <input id="reg-age" className="reg-input" type="number" name="age" required value={formData.age} onChange={handleChange} placeholder="e.g. 25" min="1" max="100" />
+                    <input id="reg-age" className="reg-input" type="number" name="age" required value={formData.age} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.age} aria-describedby={fieldErrors.age ? 'err-age' : undefined} placeholder="e.g. 25" min="5" max="100" inputMode="numeric" />
+                    {fieldError('age')}
                   </div>
 
                   {selectedEvent.eventType !== 'doubles' && (
                     <div className="reg-field reg-field--full">
                       <span className="reg-label">Skill level <i>*</i></span>
-                      <div className="reg-opts" role="radiogroup" aria-label="Skill level">
+                      <div className="reg-opts" role="radiogroup" aria-label="Skill level" id="grp-proficiency">
                         {SKILL_LEVELS.map((level) => (
                           <button type="button" key={level.id} role="radio" aria-checked={formData.proficiency === level.id}
                             className={`reg-opt ${formData.proficiency === level.id ? 'is-on' : ''}`}
@@ -541,13 +616,14 @@ export default function Register() {
                           </button>
                         ))}
                       </div>
+                      {fieldError('proficiency')}
                     </div>
                   )}
 
                   {selectedEvent.eventType !== 'doubles' && (
                     <div className="reg-field reg-field--full">
                       <span className="reg-label">How long have you been playing? <i>*</i></span>
-                      <div className="reg-chips" role="radiogroup" aria-label="Playing experience">
+                      <div className="reg-chips" role="radiogroup" aria-label="Playing experience" id="grp-duration">
                         {PLAYING_DURATIONS.map((time) => (
                           <button type="button" key={time} role="radio" aria-checked={formData.duration === time}
                             className={`reg-opt ${formData.duration === time ? 'is-on' : ''}`}
@@ -556,19 +632,21 @@ export default function Register() {
                           </button>
                         ))}
                       </div>
+                      {fieldError('duration')}
                     </div>
                   )}
 
                   {selectedEvent.eventType !== 'doubles' && (
                     <div className="reg-field reg-field--full">
-                      <label htmlFor="reg-heard">How did you hear about RacketHeads Kochi? <i>*</i></label>
-                      <select id="reg-heard" className="reg-input" name="heardFrom" value={formData.heardFrom} onChange={handleChange}>
+                      <label htmlFor="reg-heardFrom">How did you hear about RacketHeads Kochi? <i>*</i></label>
+                      <select id="reg-heardFrom" className="reg-input" name="heardFrom" value={formData.heardFrom} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!fieldErrors.heardFrom}>
                         <option value="" disabled>Select an option...</option>
                         <option value="Friend/Word of Mouth">Friend / Word of Mouth</option>
                         <option value="Instagram">Instagram</option>
                         <option value="Facebook">Facebook</option>
                         <option value="Other">Other</option>
                       </select>
+                      {fieldError('heardFrom')}
                     </div>
                   )}
                 </div>

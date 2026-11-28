@@ -39,10 +39,148 @@
     const t = ac && setTimeout(() => ac.abort(), ms);
     return fetch(u, { cache: "no-store", signal: ac && ac.signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null).finally(() => clearTimeout(t));
   };
-  if ($(".booking__state") || homeTag) getJSON("/api/registration-status").then((d) => {
-    if (d && d.success && Array.isArray(d.events)) applyBooking(d.events.length > 0, d.events[0]);
+  /* ---------- Home: Upcoming events (from the club's dashboard) ---------- */
+  const evList = $("#eventsList"), evEmpty = $("#eventsEmpty"), evBook = $("#eventsBook"), evBookBtn = $("#eventsBookBtn");
+  const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
+  const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  /* Session timing, in India time, read from the admin's free-text time ("6:00 AM - 9:00 AM", "6-9 AM", "17:00-19:00").
+     upcoming -> live (between start and end) -> ended (30 minutes after the end) -> gone (off the site).
+     Same rules as nextjs-app/lib/sessionTime.ts. */
+  const readClock = (part) => {
+    const m = part.trim().toLowerCase().replace(/\./g, ":").replace(/\s+/g, " ").match(/(\d{1,2})(?::(\d{2}))?\s*(a\s?m|p\s?m|noon)?/);
+    if (!m) return null;
+    const h = +m[1], min = m[2] ? +m[2] : 0; if (h > 23 || min > 59) return null;
+    return { h, m: min, mer: m[3] ? (m[3][0] === "p" || m[3] === "noon" ? "pm" : "am") : null };
+  };
+  const to24 = (c, mer) => { let h = c.h; if (mer === "pm" && h < 12) h += 12; if (mer === "am" && h === 12) h = 0; return h * 60 + c.m; };
+  function sessionWindow(date, time) {
+    const day = String(date || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    const dayStart = Date.parse(day + "T00:00:00+05:30");
+    const parts = String(time || "").split(/\s*(?:-|\u2013|\u2014|\bto\b|\btill\b|\buntil\b)\s*/i).filter(Boolean);
+    const a = parts[0] ? readClock(parts[0]) : null;
+    if (!a) return { start: dayStart, end: dayStart + 24 * 3600e3 - 60e3 }; // no readable time: the whole day
+    const b = parts[1] ? readClock(parts[1]) : null;
+    let sm = a.mer, em = b ? b.mer : null;
+    if (!sm && em) { sm = em; if (to24(a, sm) >= to24(b, em)) sm = em === "pm" ? "am" : "pm"; }
+    if (!em && sm && b) em = to24(b, sm) > to24(a, sm) ? sm : (sm === "am" ? "pm" : "am");
+    const st = to24(a, sm); let en = b ? to24(b, em) : st + 180; if (en <= st) en += 24 * 60;
+    return { start: dayStart + st * 60e3, end: dayStart + en * 60e3 };
+  }
+  const phaseOf = (ev, now = Date.now()) => {
+    const w = sessionWindow(ev.date, ev.time); if (!w) return "upcoming";
+    return now < w.start ? "upcoming" : now < w.end ? "live" : now < w.end + 30 * 60e3 ? "ended" : "gone";
+  };
+  // Sessions still worth showing (not yet 30 minutes past their end), soonest first
+  const upcoming = (events) => events
+    .filter((e) => e && e.date && phaseOf(e) !== "gone")
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (sessionWindow(a.date, a.time) || {}).start - (sessionWindow(b.date, b.time) || {}).start);
+  // one shape for both data sources: /api/events (all events) and /api/registration-status (open ones only)
+  const fromAllEvents = (e) => ({
+    id: e.id, name: e.name, date: e.date, time: e.time, venue: e.venue, eventType: e.eventType || "community",
+    requiresPayment: e.requiresPayment, amount: e.amount, open: !!e.isActive,
+    maxSlots: e.participantLimit, count: e.confirmedCount || 0,
+    isFull: typeof e.participantLimit === "number" && (e.confirmedCount || 0) >= e.participantLimit,
   });
-  if ($("[data-fb]")) getJSON("/api/events").then((d) => {
+  const fromOpenEvents = (e) => Object.assign({}, e, { open: true });
+  let eventsReq = null; // fetched once, shared by the home cards, Book Now and Feedback
+  const allEvents = () => (eventsReq = eventsReq || getJSON("/api/events"));
+  const whenText = (ev) => {
+    const d = ev.date ? new Date(String(ev.date).slice(0, 10) + "T00:00:00") : null;
+    const when = d && !isNaN(d) ? d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" }) : "";
+    return [when, ev.time].filter(Boolean).join(", ");
+  };
+
+  function renderEvents(list) {
+    if (!evList) return;
+    const regUrl = bk.registerUrl || S.links.book || "book.html";
+    const withEvent = (id) => regUrl + (regUrl.includes("?") ? "&" : "?") + "event=" + encodeURIComponent(id);
+    list = list.filter((ev) => phaseOf(ev) !== "gone");
+    lastEvents = list;
+    const anyOpen = list.some((ev) => ev.open && phaseOf(ev) === "upcoming");
+    if (evBook) evBook.hidden = false;
+    if (evBookBtn) evBookBtn.href = anyOpen ? regUrl : (S.links.book || "book.html");
+    if (!list.length) { evList.innerHTML = ""; if (evEmpty) evEmpty.hidden = false; return; }
+    if (evEmpty) evEmpty.hidden = true;
+    evList.innerHTML = list.map((ev) => {
+      const d = ev.date ? new Date(String(ev.date).slice(0, 10) + "T00:00:00") : null;
+      const ok = d && !isNaN(d);
+      const day = ok ? d.getDate() : "", mon = ok ? d.toLocaleDateString("en-IN", { month: "short" }) : "";
+      const wk = ok ? d.toLocaleDateString("en-IN", { weekday: "long" }) : "";
+      const left = Math.max(0, (ev.maxSlots || 0) - (ev.count || 0));
+      const doublesFull = ev.eventType === "doubles" && ev.isFull;
+      const phase = phaseOf(ev);
+      const status = phase === "live" ? '<i class="ev__dot" aria-hidden="true"></i>Happening now'
+        : phase === "ended" ? "Session ended"
+        : !ev.open ? "Registration closed"
+        : doublesFull ? "Session full" : ev.isFull ? "Waitlist open" : ev.maxSlots ? `${left} spot${left === 1 ? "" : "s"} left` : "Open";
+      const price = ev.requiresPayment === false ? "Free" : "₹" + (ev.amount ?? 150);
+      const maps = ev.venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.venue)}` : "";
+      const action = phase === "live" ? `<span class="ev__note">Session in progress. Booking has closed.</span>`
+        : phase === "ended" ? `<span class="ev__note">Thanks for playing! See you next time.</span>`
+        : !ev.open
+        ? `<span class="ev__note">The session is on. See you on court!</span>`
+        : doublesFull ? `<span class="book__btn ev__btn is-off" aria-disabled="true">Registrations closed</span>`
+        : `<a class="book__btn ev__btn" href="${withEvent(ev.id)}">${ev.isFull ? "Join waitlist" : "Book this session"}</a>`;
+      const stateCls = phase === "live" ? " ev--live" : phase === "ended" ? " ev--ended" : ev.open ? "" : " ev--closed";
+      return `<article class="ev reveal is-in${stateCls}">
+        <div class="ev__date"${ok ? "" : " hidden"}><b>${day}</b><span>${esc(mon)}</span></div>
+        <div class="ev__body">
+          <span class="ev__tag">${esc(ev.eventType === "doubles" ? "Doubles match-up" : "Community session")}${wk ? " · " + esc(wk) : ""}</span>
+          <h3>${esc(ev.name || "Weekend session")}</h3>
+          <ul class="ev__facts">
+            ${ev.time ? `<li>${CLOCK}<span>${esc(ev.time)}</span></li>` : ""}
+            ${ev.venue ? `<li>${PIN}<span>${esc(ev.venue)}<a href="${maps}" target="_blank" rel="noopener">Open in Google Maps</a></span></li>` : ""}
+          </ul>
+        </div>
+        <div class="ev__side">
+          <b class="ev__price">${price}</b>
+          <span class="ev__status${phase === "live" ? " is-live" : phase === "ended" ? " is-ended" : !ev.open ? " is-closed" : ev.isFull ? " is-full" : ""}">${status}</span>
+          ${action}
+        </div>
+      </article>`;
+    }).join("");
+  }
+  let lastEvents = [];
+  if (evList) setInterval(() => { if (lastEvents.length) renderEvents(lastEvents); }, 60e3);
+  if (evList) {
+    renderEvents([]); // calm default until (or unless) the club's data arrives
+    // every upcoming event, open or closed, so a closed one never looks cancelled
+    allEvents().then((d) => {
+      if (d && d.success && Array.isArray(d.events)) return renderEvents(upcoming(d.events).map(fromAllEvents));
+      return getJSON("/api/registration-status").then((r) => {
+        if (r && r.success && Array.isArray(r.events)) renderEvents(upcoming(r.events).map(fromOpenEvents));
+      });
+    });
+  }
+
+  // Book Now page: when nothing is open but a session is still coming up, say registration closed (not "no sessions")
+  function applyClosedUpcoming(ev) {
+    const box = $('.booking__state[data-state="closed"]'); if (!box || !ev) return;
+    const tag = $(".book__tag", box), h = $("h2", box), texts = $$(".book__text", box);
+    if (phaseOf(ev) === "live") {
+      if (tag) tag.textContent = "Happening now";
+      if (h) h.textContent = "Session in progress.";
+      if (texts[0]) texts[0].innerHTML = `<strong>${esc(ev.name || "Today's session")}</strong> is on right now${ev.venue ? ` at ${esc(ev.venue)}` : ""} (${esc(ev.time || "")}). Booking has closed for this one.`;
+      if (texts[1]) texts[1].textContent = "Join our WhatsApp broadcast to hear first when the next slots open.";
+      return;
+    }
+    if (tag) tag.textContent = "Registration closed";
+    if (h) h.textContent = "Registration closed.";
+    if (texts[0]) texts[0].innerHTML = `Registration for <strong>${esc(ev.name || "the next session")}</strong> on <strong>${esc(whenText(ev))}</strong>${ev.venue ? ` at ${esc(ev.venue)}` : ""} has closed. The session is still on. See you on court!`;
+    if (texts[1]) texts[1].textContent = "Missed this one? Join our WhatsApp broadcast to hear first when the next slots open.";
+  }
+  if ($(".booking__state") || homeTag) getJSON("/api/registration-status").then((d) => {
+    if (!(d && d.success && Array.isArray(d.events))) return;
+    const bookable = d.events.filter((e) => phaseOf(e) === "upcoming");
+    applyBooking(bookable.length > 0, bookable[0]);
+    if (!bookable.length && $(".booking__state")) allEvents().then((all) => {
+      if (all && all.success && Array.isArray(all.events)) {
+        const soon = upcoming(all.events).filter((e) => phaseOf(e) !== "ended");
+        applyClosedUpcoming(soon.find((e) => phaseOf(e) === "live") || soon.find((e) => !e.isActive));
+      }
+    });
+  });
+  if ($("[data-fb]")) allEvents().then((d) => {
     if (d && d.success && Array.isArray(d.events)) applyFeedback(d.events.some((e) => e.isFeedbackOpen));
   });
   // The app's own React pages (inside .rh-shell) are counted by its Tracker component already
@@ -173,10 +311,36 @@
     if (yt) return { id, type: "video", src: `https://img.youtube.com/vi/${yt}/hqdefault.jpg`, link: url, ratio: 0.5625, caption };
     return { id, type: x.type === "video" ? "video" : "photo", src: url, caption };
   }
+  // Check a dashboard item really loads (and learn its shape) before it goes in the grid,
+  // so missing files never show up as empty, misaligned tiles.
+  function probe(it) {
+    if (it.ratio) return Promise.resolve(it);
+    return new Promise((done) => {
+      let settled = false;
+      const finish = (ok, w, h) => { if (settled) return; settled = true; done(ok ? Object.assign(it, w && h ? { ratio: h / w } : {}) : null); };
+      setTimeout(() => finish(false), 8000);
+      if (it.type === "video") {
+        const v = document.createElement("video");
+        v.preload = "metadata"; v.muted = true;
+        v.onloadedmetadata = () => finish(true, v.videoWidth, v.videoHeight);
+        v.onerror = () => finish(false);
+        v.src = it.src;
+      } else {
+        const img = new Image();
+        img.onload = () => finish(true, img.naturalWidth, img.naturalHeight);
+        img.onerror = () => finish(false);
+        img.src = it.thumb || it.src;
+      }
+    });
+  }
   if (grid) {
     getJSON("/api/gallery").then((d) => {
       const live = d && d.success && Array.isArray(d.items) ? d.items.map(fromDashboard).filter(Boolean) : [];
-      buildGallery(live.length ? live : S.gallery);
+      if (!live.length) return buildGallery(S.gallery);
+      Promise.all(live.map(probe)).then((checked) => {
+        const ok = checked.filter(Boolean);
+        buildGallery(ok.length ? ok : S.gallery);
+      });
     });
   }
   function buildGallery(list) {
@@ -189,7 +353,10 @@
       const cap = it.caption ? `<span class="tile__cap">${esc(it.caption)}</span>` : "";
       if (it.ph) return `<div class="tile tile--ph reveal" data-type="${it.type}" style="height:${it.h}px"><div>${shuttle}<p>${esc(it.caption)}</p></div>${badge}</div>`;
       const media = it.type === "video" && !it.link
-        ? `<video src="${esc(it.src)}" ${it.poster ? `poster="${esc(it.poster)}"` : ""} muted loop playsinline preload="none"></video>`
+        ? (it.poster
+            ? `<video src="${esc(it.src)}" poster="${esc(it.poster)}" muted loop playsinline preload="none"></video>`
+            // no cover picture (dashboard uploads): load just enough to show the first frame
+            : `<video src="${esc(it.src)}#t=0.1" muted loop playsinline preload="metadata"></video>`)
         : `<img src="${esc(it.thumb || it.src)}" alt="${esc(it.caption || "RacketHeads Kochi moment")}" loading="lazy" decoding="async" />`;
       const id = likeId(it);
       return `<div class="tile reveal" role="button" tabindex="0" data-type="${it.type}" data-i="${i}"${it.link ? ' data-link="1"' : ""} data-id="${id}" data-ratio="${it.ratio || ""}" aria-label="Open ${esc(it.caption || it.type)}">${media}${badge}${cap}<button class="like" type="button" data-like="${id}" aria-pressed="false" aria-label="Like">${HEART}<span class="like__n">0</span></button></div>`;
@@ -362,7 +529,8 @@
 
   /* ---------- Nav: highlight where you are ---------- */
   const navLinks = $$(".nav__links a");
-  const norm = (h) => { try { const u = new URL(h, location.href); return u.pathname.replace(/index\.html$/, "").replace(/\.html$/, "") + u.hash; } catch (e) { return ""; } };
+  // compare by page name only ("gallery.html", "/gallery" -> "gallery"), so nested pages like /feedback/form still match
+  const norm = (h) => { try { const u = new URL(h, location.href); const name = u.pathname.split("/").filter(Boolean).pop() || ""; return name.replace(/^index\.html$/, "").replace(/\.html$/, "") + u.hash; } catch (e) { return ""; } };
   const setCurrent = (href) => navLinks.forEach((a) => {
     const on = !!href && norm(a.getAttribute("href")) === norm(href);
     a.classList.toggle("is-current", on);
@@ -385,30 +553,6 @@
     addEventListener("scroll", pickCurrent, { passive: true }); pickCurrent();
   }
 
-  /* ---------- Footer: description ends level with the email card ---------- */
-  const fBrand = $(".footer__brand"), fConnect = $(".footer__connect");
-  if (fBrand && fConnect) {
-    const paras = $$(":scope > p", fBrand);
-    const fit = () => {
-      paras.forEach((p) => { p.style.fontSize = ""; });
-      // only when the footer shows columns side by side
-      if (getComputedStyle($(".footer__inner")).gridTemplateColumns.split(" ").length < 3) return;
-      const target = $$(".fcard", fConnect).pop().getBoundingClientRect().bottom;
-      const bottom = () => paras[paras.length - 1].getBoundingClientRect().bottom;
-      let lo = 12, hi = 19; // px range for the text size
-      for (let i = 0; i < 12; i++) {
-        const mid = (lo + hi) / 2;
-        paras.forEach((p) => { p.style.fontSize = mid + "px"; });
-        if (bottom() > target) hi = mid; else lo = mid;
-      }
-      paras.forEach((p) => { p.style.fontSize = lo + "px"; });
-    };
-    let ft; addEventListener("resize", () => { clearTimeout(ft); ft = setTimeout(fit, 120); });
-    if (document.fonts) document.fonts.ready.then(fit);
-    addEventListener("load", fit);
-    fit();
-  }
-
   /* ---------- Session phases: swipe / arrow carousel ---------- */
   const hs = $("#hscroll");
   if (hs) {
@@ -429,5 +573,46 @@
     update();
     if (document.fonts) document.fonts.ready.then(update);
     addEventListener("load", update);
+  }
+
+  /* ---------- "About us": shuttlecocks served one after another, like a high serve ---------- */
+  const aboutBtn = $('.hero .play[href="#about"]');
+  if (aboutBtn && !reduce && "animate" in Element.prototype) {
+    const CORK = new Image(); CORK.src = "assets/cork-fly.webp?v=2"; // warm the cache
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const COUNT = 5, FLIGHT = 1500;           // each serve takes ~1.5 s to cross the screen
+    let serving = false;
+    function serve(i) {
+      const W = innerWidth, H = innerHeight;
+      const size = Math.round(Math.min(140, Math.max(66, W * 0.1)));
+      const fromLeft = i % 2 === 0;           // alternate: bottom-left, bottom-right, ...
+      const dir = fromLeft ? 1 : -1;
+      const img = document.createElement("img");
+      img.src = CORK.src; img.alt = ""; img.className = "cork-fly";
+      img.style.width = size + "px";
+      img.style[fromLeft ? "left" : "right"] = rand(W * 0.02, W * 0.12) + "px";
+      document.body.appendChild(img);
+      const dx = dir * rand(W * 0.5, W * 0.8);  // drifts across towards the opposite top corner
+      const dy = -(H + size * 1.3);             // rises all the way up and out of view
+      const tilt = dir * rand(18, 32);          // leans the way it travels, no wild spinning
+      const s = rand(0.85, 1.1);
+      // a high serve: climbs fast, then eases off as it floats across near the top
+      const f = img.animate([
+        { transform: `translate(0, 0) rotate(${-tilt * 0.4}deg) scale(${s * 0.8})`, opacity: 0 },
+        { transform: `translate(${dx * 0.12}px, ${dy * 0.3}px) rotate(${tilt * 0.1}deg) scale(${s})`, opacity: 1, offset: 0.18 },
+        { transform: `translate(${dx * 0.4}px, ${dy * 0.68}px) rotate(${tilt * 0.6}deg) scale(${s})`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${dx * 0.72}px, ${dy * 0.9}px) rotate(${tilt}deg) scale(${s * 0.96})`, opacity: 1, offset: 0.8 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(${tilt * 1.2}deg) scale(${s * 0.9})`, opacity: 0 },
+      ], { duration: FLIGHT, easing: "cubic-bezier(.3,.55,.4,1)", fill: "both" });
+      f.finished.then(() => img.remove(), () => img.remove());
+      return f;
+    }
+    aboutBtn.addEventListener("click", () => {
+      if (serving) return;                    // one wave at a time
+      serving = true;
+      // the next shuttle is served when the previous one is halfway up the screen
+      for (let i = 0; i < COUNT; i++) setTimeout(() => serve(i), i * FLIGHT / 2);
+      setTimeout(() => { serving = false; }, (COUNT - 1) * FLIGHT / 2 + FLIGHT);
+    });
   }
 })();
