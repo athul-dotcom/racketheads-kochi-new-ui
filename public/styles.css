@@ -1854,3 +1854,6 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 @media (max-width: 860px) { .fbottom .fplace { padding-left: 0; } }
 .depth__ctas .book__btn { width: 248px; min-width: 0; }
 @media (max-width: 600px) { .depth__ctas .book__btn { width: min(100%, 280px); } }
+/* Follow on Instagram: equal space before the icon and after the text, on every screen size */
+.depth__ctas .depth__ig { padding-left: 1.2em; padding-right: 1.2em; justify-content: center; }
+@media (max-width: 600px) { .depth__ctas .book__btn { width: min(100%, 248px); } }
