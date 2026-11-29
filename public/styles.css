@@ -1602,3 +1602,6 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .reg-chip-btn:hover { background: #2a1856; }
 .reg-chip-btn--ghost { background: transparent; color: var(--ink); border-color: rgba(59, 36, 112, .35); }
 .reg-chip-btn--ghost:hover { background: rgba(59, 36, 112, .06); }
+
+/* hidden buttons stay hidden (the button style would otherwise show them) */
+.book__btn[hidden] { display: none !important; }

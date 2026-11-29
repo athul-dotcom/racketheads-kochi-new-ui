@@ -8,6 +8,43 @@ if (!redisUrl) {
 
 export const kv = new Redis(redisUrl);
 
+// --- One-time move from the old "twb_" key names to "rhk_" ---
+// Existing deployments still hold their data under twb_* keys. The first time the app touches
+// the database, each rhk_* key that doesn't exist yet is filled with a copy of its twb_* twin.
+// The old keys are left in place as a backup, so nothing is lost and no manual rename is needed.
+const LEGACY_KEY_PAIRS: [string, string][] = [
+  ['twb_roster', 'rhk_roster'],
+  ['twb_events', 'rhk_events'],
+  ['twb_feedbacks', 'rhk_feedbacks'],
+  ['twb_gallery', 'rhk_gallery'],
+  ['twb_feedback_settings', 'rhk_feedback_settings'],
+  ['twb_analytics:total_views', 'rhk_analytics:total_views'],
+  ['twb_analytics:locations', 'rhk_analytics:locations'],
+];
+let legacyMove: Promise<void> | null = null;
+export function ensureLegacyKeysMoved(): Promise<void> {
+  if (!legacyMove) {
+    legacyMove = (async () => {
+      for (const [oldKey, newKey] of LEGACY_KEY_PAIRS) {
+        try {
+          if (await kv.exists(newKey)) continue;
+          const type = await kv.type(oldKey);
+          if (type === 'string') {
+            const value = await kv.get(oldKey);
+            if (value !== null) await kv.set(newKey, value, 'NX');
+          } else if (type === 'zset') {
+            const pairs = await kv.zrange(oldKey, 0, -1, 'WITHSCORES');
+            for (let i = 0; i < pairs.length; i += 2) await kv.zadd(newKey, Number(pairs[i + 1]), pairs[i]);
+          }
+        } catch (e) {
+          console.error('Moving ' + oldKey + ' to ' + newKey + ' failed', e);
+        }
+      }
+    })().catch((e) => { legacyMove = null; throw e; }); // retry on the next call if Redis was unreachable
+  }
+  return legacyMove;
+}
+
 export interface Event {
   id: string;
   name: string;
@@ -109,6 +146,7 @@ export interface Feedback {
 }
 
 export async function getFeedbacks(): Promise<Feedback[]> {
+  await ensureLegacyKeysMoved();
   const data = await kv.get(FEEDBACK_KEY);
   if (!data) return [];
   try {
@@ -123,10 +161,12 @@ export async function getFeedbacks(): Promise<Feedback[]> {
 }
 
 export async function saveFeedbacks(feedbacks: Feedback[]): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.set(FEEDBACK_KEY, JSON.stringify(feedbacks));
 }
 
 export async function getEvents(): Promise<Event[]> {
+  await ensureLegacyKeysMoved();
   const data = await kv.get(EVENTS_KEY);
   if (!data) return [];
   try {
@@ -142,11 +182,13 @@ export async function getEvents(): Promise<Event[]> {
 }
 
 export async function saveEvents(events: Event[]): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.set(EVENTS_KEY, JSON.stringify(events));
 }
 
 // Read all players
 export async function getPlayers(): Promise<Player[]> {
+  await ensureLegacyKeysMoved();
   const data = await kv.get(ROSTER_KEY);
   if (!data) return [];
   try {
@@ -187,6 +229,7 @@ export async function getPlayers(): Promise<Player[]> {
 
 // Write all players
 export async function savePlayers(players: Player[]): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.set(ROSTER_KEY, JSON.stringify(players));
 }
 
@@ -402,6 +445,7 @@ export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
 ];
 
 export async function getGalleryItems(): Promise<GalleryItem[]> {
+  await ensureLegacyKeysMoved();
   try {
     const data = await kv.get(GALLERY_KEY);
     if (!data) return DEFAULT_GALLERY_ITEMS;
@@ -426,6 +470,7 @@ export async function getGalleryItems(): Promise<GalleryItem[]> {
 }
 
 export async function saveGalleryItems(items: GalleryItem[]): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.set(GALLERY_KEY, JSON.stringify(items));
 }
 
@@ -435,6 +480,7 @@ const VIEWS_KEY = 'rhk_analytics:total_views';
 const LOCATIONS_KEY = 'rhk_analytics:locations';
 
 export async function incrementPageView(location?: string): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.incr(VIEWS_KEY);
   if (location && location !== 'Unknown') {
     // Increment the score for this location in the sorted set
@@ -450,6 +496,7 @@ export interface AnalyticsData {
 }
 
 export async function getAnalyticsData(): Promise<AnalyticsData> {
+  await ensureLegacyKeysMoved();
   const viewsStr = await kv.get(VIEWS_KEY);
   const totalViews = viewsStr ? parseInt(String(viewsStr), 10) : 0;
 
@@ -496,6 +543,7 @@ export interface FeedbackSettings {
 const FEEDBACK_SETTINGS_KEY = 'rhk_feedback_settings';
 
 export async function getFeedbackSettings(): Promise<FeedbackSettings> {
+  await ensureLegacyKeysMoved();
   const data = await kv.get(FEEDBACK_SETTINGS_KEY);
   if (!data) return {
     customQuestionText: 'WHICH AREA IN THE CITY WOULD YOU PREFER FOR OUR FUTURE EVENTS?',
@@ -516,5 +564,6 @@ export async function getFeedbackSettings(): Promise<FeedbackSettings> {
 }
 
 export async function saveFeedbackSettings(settings: FeedbackSettings): Promise<void> {
+  await ensureLegacyKeysMoved();
   await kv.set(FEEDBACK_SETTINGS_KEY, JSON.stringify(settings));
 }

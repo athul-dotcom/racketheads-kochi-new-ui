@@ -17,7 +17,7 @@ This document summarizes the changes made on the `backend-integration` branch on
   - Updated Cloudinary upload folder from `twb_gallery` to `rhk_gallery`.
 - **`app/register/page.tsx`**
   - Updated browser `localStorage` draft key from `twb_register_draft` to `rhk_register_draft`.
-- **Production Note:** If deploying to an existing production Redis database that already has `twb_*` keys, rename those keys to `rhk_*` during deployment.
+- **Existing data moves over automatically:** no manual rename is needed. `ensureLegacyKeysMoved()` in `lib/db.ts` runs on the first database access. For every `rhk_*` key that doesn't exist yet, it copies the matching `twb_*` key: roster, events, feedbacks, gallery, feedback settings, view count and locations. The old `twb_*` keys stay as a backup and can be deleted later. This was tested locally: all events, players, gallery items and feedback carried over unchanged.
 
 ## 2. Registration Confirmation Contact Links
 - **`app/register/page.tsx`**
