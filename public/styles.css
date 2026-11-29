@@ -1754,3 +1754,7 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .join__actions { margin-top: 26px; }
 .join__actions:has(> [hidden]:only-child) { display: none; }
 .join .book__social { margin-top: 22px; }
+/* WhatsApp symbol in buttons: exactly the footer card's proportions (42px circle, 20px sign) */
+.btn-soc { width: 42px; height: 42px; }
+.btn-soc svg { width: 20px; height: 20px; }
+.book__btn.book__btn--wa { padding-left: .5em; gap: 14px; }
