@@ -1770,3 +1770,16 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .book__btn--wa .btn-soc { width: 22px; height: 22px; }
 .book__btn--wa .btn-soc svg { width: 20px; height: 20px; }
 .book__btn.book__btn--wa { padding-left: 1.4em; gap: 10px; }
+
+/* ---------- Footer bottom row on the same grid as the columns: location lines up under Support ---------- */
+.fbottom {
+  display: grid; align-items: end;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  gap: clamp(28px, 4vw, 56px);
+}
+.fbottom .fbrand { grid-column: 1 / 4; }
+.fbottom .fplace { grid-column: 4; justify-self: start; min-width: 0; }
+@media (max-width: 860px) {
+  .fbottom { grid-template-columns: 1fr; gap: 22px; }
+  .fbottom .fbrand, .fbottom .fplace { grid-column: 1; }
+}
