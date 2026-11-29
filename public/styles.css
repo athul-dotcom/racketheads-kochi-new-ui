@@ -1731,3 +1731,17 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .gallery--blend .filter.is-active, .gallery--blend .filter.is-active:hover {
   background: var(--ink); color: var(--white); box-shadow: 0 6px 16px rgba(59, 36, 112, .25);
 }
+
+/* ---------- WhatsApp buttons: white button with the footer's green-circle WhatsApp symbol (same everywhere) ---------- */
+.book__btn.book__btn--wa {
+  background: var(--white); color: var(--ink);
+  border: 1.5px solid rgba(59, 36, 112, .16);
+  box-shadow: 0 8px 20px rgba(59, 36, 112, .08);
+  padding-left: .55em; gap: 12px;
+}
+.book__btn.book__btn--wa:hover { background: var(--white); color: var(--ink); border-color: rgba(59, 36, 112, .3); box-shadow: 0 12px 26px rgba(59, 36, 112, .14); }
+.book__btn--wa .book__btn-logo {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  background: #25D366; color: var(--white); box-shadow: 0 4px 10px rgba(37, 211, 102, .28);
+}
+.book__btn--wa .book__btn-logo svg { width: 18px; height: 18px; fill: var(--white); }
