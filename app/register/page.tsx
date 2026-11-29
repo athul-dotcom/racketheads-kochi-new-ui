@@ -541,7 +541,7 @@ export default function Register() {
           )}
           <div className="booking__ctas">
             <a className="book__btn book__btn--wa" href="https://chat.whatsapp.com/FboiKzrHqxU2E07rWwstnz" target="_blank" rel="noopener noreferrer">
-              <span className="book__btn-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={WA_PATH} /></svg></span>Join WhatsApp Broadcast
+              <span className="soc soc--wa btn-soc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={WA_PATH} /></svg></span>Join WhatsApp Broadcast
             </a>
             <a className="book__btn book__btn--ghost" href="/">Return to Homepage</a>
           </div>

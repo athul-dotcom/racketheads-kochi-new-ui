@@ -1745,3 +1745,12 @@ textarea.reg-input { resize: none; line-height: 1.5; }
   background: #25D366; color: var(--white); box-shadow: 0 4px 10px rgba(37, 211, 102, .28);
 }
 .book__btn--wa .book__btn-logo svg { width: 18px; height: 18px; fill: var(--white); }
+
+/* ---------- WhatsApp buttons use the footer's round symbol ---------- */
+.btn-soc { width: 34px; height: 34px; flex: none; box-shadow: none; }
+.btn-soc svg { width: 18px; height: 18px; }
+.book__btn.book__btn--wa { background: var(--white); }
+/* Join section: "Book a Session" (only while sessions are open), then the round WhatsApp / Instagram / email icons */
+.join__actions { margin-top: 26px; }
+.join__actions:has(> [hidden]:only-child) { display: none; }
+.join .book__social { margin-top: 22px; }
