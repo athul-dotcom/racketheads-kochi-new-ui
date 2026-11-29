@@ -1839,3 +1839,18 @@ textarea.reg-input { resize: none; line-height: 1.5; }
   box-shadow: 0 10px 24px rgba(59, 36, 112, .25);
 }
 .depth__ig:hover { background: #2a1856; }
+
+/* ---------- Mobile polish ---------- */
+/* WhatsApp buttons always on one line */
+.book__btn.book__btn--wa { white-space: nowrap; }
+@media (max-width: 380px) { .book__btn.book__btn--wa { font-size: .95rem; padding-right: 1.1em; } }
+/* Moments: both buttons the same width */
+.depth__ctas .book__btn { min-width: 236px; justify-content: center; }
+@media (max-width: 600px) {
+  .depth__ctas { flex-direction: column; align-items: center; }
+  .depth__ctas .book__btn { width: min(100%, 280px); min-width: 0; }
+}
+/* Footer location on phones: lines up with the brand text above it */
+@media (max-width: 860px) { .fbottom .fplace { padding-left: 0; } }
+.depth__ctas .book__btn { width: 248px; min-width: 0; }
+@media (max-width: 600px) { .depth__ctas .book__btn { width: min(100%, 280px); } }
