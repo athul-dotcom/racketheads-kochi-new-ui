@@ -1761,3 +1761,7 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 /* the button style draws a thick outline round icons (meant for arrows); the WhatsApp sign must be a plain fill, like the footer */
 .book__btn .btn-soc svg { fill: var(--white); stroke: none; stroke-width: 0; }
 .book__btn:hover .btn-soc svg { transform: none; }
+/* WhatsApp buttons: full green, white text; the sign sits in a slightly darker green circle */
+.book__btn.book__btn--wa { background: #25D366; color: var(--white); border-color: transparent; box-shadow: 0 10px 24px rgba(37, 211, 102, .28); }
+.book__btn.book__btn--wa:hover { background: #1ebe5b; color: var(--white); border-color: transparent; box-shadow: 0 14px 30px rgba(37, 211, 102, .35); }
+.book__btn--wa .btn-soc { background: #1aa851; box-shadow: none; }
