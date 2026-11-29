@@ -1758,3 +1758,6 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .btn-soc { width: 42px; height: 42px; }
 .btn-soc svg { width: 20px; height: 20px; }
 .book__btn.book__btn--wa { padding-left: .5em; gap: 14px; }
+/* the button style draws a thick outline round icons (meant for arrows); the WhatsApp sign must be a plain fill, like the footer */
+.book__btn .btn-soc svg { fill: var(--white); stroke: none; stroke-width: 0; }
+.book__btn:hover .btn-soc svg { transform: none; }
