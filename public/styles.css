@@ -1605,3 +1605,50 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 
 /* hidden buttons stay hidden (the button style would otherwise show them) */
 .book__btn[hidden] { display: none !important; }
+
+/* ================= Footer: simple columns (Pages / Legal / Connect / Support) ================= */
+.footer--cols { padding-top: clamp(56px, 7vw, 90px); }
+.fcols {
+  max-width: 1200px; margin-inline: auto;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px);
+}
+.fcol { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.footer--cols .fcol h4 {
+  margin: 0 0 6px; font: 500 .95rem var(--body); letter-spacing: 0; text-transform: none;
+  color: rgba(255, 255, 255, .5);
+}
+.fcol a {
+  color: rgba(255, 255, 255, .92); text-decoration: none; font-size: 1rem; line-height: 1.35;
+  overflow-wrap: anywhere; transition: color .2s;
+}
+.fcol a:hover, .fcol a:focus-visible { color: rgba(255, 255, 255, .55); }
+.fbottom {
+  max-width: 1200px; margin: clamp(56px, 7vw, 90px) auto 0;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; flex-wrap: wrap;
+}
+.fbrand { display: grid; gap: 14px; }
+.fbrand__id { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; }
+.fbrand__id img { width: 96px; height: auto; }
+.fbrand__id b { font-family: var(--title); font-weight: 400; font-size: clamp(1.6rem, 2.4vw, 2.1rem); letter-spacing: .01em; color: var(--white); }
+.fbrand__id em { font-style: normal; color: var(--pink); }
+.fbrand p { margin: 0; font-size: .9rem; color: rgba(255, 255, 255, .55); }
+.fplace {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+  color: rgba(255, 255, 255, .92); font-size: 1rem; padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .25); min-width: min(320px, 100%); transition: color .2s, border-color .2s;
+}
+.fplace svg { width: 18px; height: 18px; fill: #EA4335; flex: none; }
+.fplace:hover { color: rgba(255, 255, 255, .6); border-color: rgba(255, 255, 255, .45); }
+.footer--cols .footer__legal { max-width: 1200px; margin-top: clamp(28px, 4vw, 44px); padding-top: 22px; text-align: left; font-size: .85rem; opacity: .55; }
+@media (max-width: 860px) {
+  .fcols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
+}
+@media (max-width: 600px) {
+  .fbottom { flex-direction: column; align-items: flex-start; }
+  .fplace { min-width: 0; width: 100%; }
+  .fbrand__id img { width: 80px; }
+}
+@media (max-width: 600px) {
+  .fcols .fcol:last-child { grid-column: 1 / -1; }
+  .fcols .fcol:last-child a { overflow-wrap: normal; white-space: nowrap; }
+}
