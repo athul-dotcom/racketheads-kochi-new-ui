@@ -1652,3 +1652,24 @@ textarea.reg-input { resize: none; line-height: 1.5; }
   .fcols .fcol:last-child { grid-column: 1 / -1; }
   .fcols .fcol:last-child a { overflow-wrap: normal; white-space: nowrap; }
 }
+
+/* ---------- Footer columns: Connect and Support as icon cards (like the earlier footer) ---------- */
+.fcols { grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); }
+.fcol--cards { align-items: stretch; container-type: inline-size; }
+.fcol--cards .fcard { gap: 14px; padding: 14px 16px; align-items: center; color: inherit; font-size: inherit; overflow-wrap: normal; }
+.fcol--cards a.fcard:hover { color: inherit; }
+.fcol--cards a.fcard b {
+  white-space: nowrap; word-break: normal; overflow-wrap: normal;
+  font-size: min(1rem, calc((100cqi - 96px) / 15)); /* one line, slightly smaller in narrow columns */
+}
+.fcol--cards .fcard--wa { flex-direction: row; align-items: center; }
+.fcol--cards .fcard--wa .fcard__nums { display: grid; gap: 4px; }
+.fcol--cards .fcard--wa .fcard__nums b { font-size: 1rem; }
+.fcol--cards .fcard--wa a { margin-left: 0; font-size: .95rem; color: rgba(255, 255, 255, .9); white-space: nowrap; }
+.fcol--cards .fcard--wa a:hover { color: #2fdc8a; }
+/* Location: no underline */
+.fplace, .fplace:hover { border-bottom: 0; padding-bottom: 0; }
+@media (max-width: 860px) {
+  .fcols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fcols .fcol--cards { grid-column: 1 / -1; }
+}
