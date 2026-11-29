@@ -1765,3 +1765,8 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 .book__btn.book__btn--wa { background: #25D366; color: var(--white); border-color: transparent; box-shadow: 0 10px 24px rgba(37, 211, 102, .28); }
 .book__btn.book__btn--wa:hover { background: #1ebe5b; color: var(--white); border-color: transparent; box-shadow: 0 14px 30px rgba(37, 211, 102, .35); }
 .book__btn--wa .btn-soc { background: #1aa851; box-shadow: none; }
+/* one green only: the sign sits straight on the button colour */
+.book__btn--wa .btn-soc { background: transparent; }
+.book__btn--wa .btn-soc { width: 22px; height: 22px; }
+.book__btn--wa .btn-soc svg { width: 20px; height: 20px; }
+.book__btn.book__btn--wa { padding-left: 1.4em; gap: 10px; }
