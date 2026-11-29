@@ -128,7 +128,7 @@ export default function Register() {
   const useSuggestedEmail = (suggestion: string) => {
     const newFormData = { ...formData, email: suggestion };
     setFormData(newFormData);
-    localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
+    localStorage.setItem('rhk_register_draft', JSON.stringify(newFormData));
     setEmailIssue(null);
     setFieldErrors(prev => ({ ...prev, email: '' }));
   };
@@ -146,19 +146,19 @@ export default function Register() {
     if (fieldErrors[e.target.name]) checkField(e.target.name, e.target.value);
     const newFormData = { ...formData, [e.target.name]: e.target.value };
     setFormData(newFormData);
-    localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
+    localStorage.setItem('rhk_register_draft', JSON.stringify(newFormData));
   };
 
   const handleSelect = (name: string, value: string) => {
     if (fieldErrors[name]) setFieldErrors(prev => ({ ...prev, [name]: '' }));
     const newFormData = { ...formData, [name]: value };
     setFormData(newFormData);
-    localStorage.setItem('twb_register_draft', JSON.stringify(newFormData));
+    localStorage.setItem('rhk_register_draft', JSON.stringify(newFormData));
   };
 
   useEffect(() => {
     // 1. Fetch Draft Data
-    const draft = localStorage.getItem('twb_register_draft');
+    const draft = localStorage.getItem('rhk_register_draft');
     if (draft) {
       try {
         const parsed = JSON.parse(draft);
@@ -258,7 +258,7 @@ export default function Register() {
     setError(null);
 
     // Save draft so the user doesn't lose their data if they come back
-    localStorage.setItem('twb_register_draft', JSON.stringify(formData));
+    localStorage.setItem('rhk_register_draft', JSON.stringify(formData));
 
     try {
       if (selectedEvent?.eventType === 'doubles' && selectedEvent?.isFull) {
@@ -458,11 +458,27 @@ export default function Register() {
         </div>
         <div className="reg-box reg-box--info">
           <p><strong>Cancellation policy:</strong> Refunds are processed if cancelled at least <strong>24 hours</strong> before the scheduled session.</p>
-          <p style={{ marginTop: 8 }}>
-            <strong>Questions? WhatsApp our hosts:</strong>{' '}
-            <a href="https://wa.me/919037498391" target="_blank" rel="noopener noreferrer">+91 90374 98391</a>{' · '}
-            <a href="https://wa.me/919745477798" target="_blank" rel="noopener noreferrer">+91 97454 77798</a>
-          </p>
+          <div style={{ marginTop: 10 }}>
+            <p style={{ marginBottom: 6 }}><strong>Questions? Reach out to us:</strong></p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16, fill: '#16a34a', flexShrink: 0 }}>
+                  <path d={WA_PATH} />
+                </svg>
+                <a href="https://wa.me/919037498391" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontWeight: 600 }}>+91 90374 98391</a>
+                <span>·</span>
+                <a href="https://wa.me/919745477798" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontWeight: 600 }}>+91 97454 77798</a>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16, fill: 'none', stroke: '#E1306C', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', flexShrink: 0 }}>
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                <a href="https://www.instagram.com/racketheadskochi__/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', fontWeight: 600 }}>@racketheadskochi__</a>
+              </div>
+            </div>
+          </div>
         </div>
         <button
           className="reg-btn"
@@ -470,7 +486,7 @@ export default function Register() {
             setTicketData(null);
             const blankForm = { name: '', email: '', phone: '+91 ', age: '', proficiency: '', duration: '', shoes: '', heardFrom: '' };
             setFormData(blankForm);
-            localStorage.removeItem('twb_register_draft');
+            localStorage.removeItem('rhk_register_draft');
           }}
         >
           Register another player
