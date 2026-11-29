@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="/assets/logo-web.png" fetchpriority="high" />
-  <link rel="stylesheet" href="/styles.css?v=20261129e" />
+  <link rel="stylesheet" href="/styles.css?v=20261129g" />
 </head>
 <body>
   <!-- RH LOADER: shared by every page (sync-to-nextjs.py copies it into the app's React pages too) -->
@@ -130,9 +130,13 @@
 
 
       <div class="hero__copy">
-        <h1 class="hero__title"><span class="line"><span>RacketHeads Kochi</span></span></h1>
-        <p class="hero__sub reveal" style="--d:.35s">A Badminton Community</p>
-        <a class="play reveal" href="#about" style="--d:.55s">About us</a>
+        <h1 class="hero__title hero__title--logo"><span class="line"><span>
+          <picture>
+            <source srcset="/assets/logo-hero.webp" type="image/webp" />
+            <img class="hero__logo" src="/assets/logo-hero.png" alt="RacketHeads Kochi, Badminton Community" width="1400" height="742" fetchpriority="high" decoding="async" />
+          </picture>
+        </span></span></h1>
+        <a class="play reveal" href="#about" style="--d:.45s">About us</a>
       </div>
 
     </section>
@@ -207,10 +211,18 @@
       </div>
       <div class="events__list" id="eventsList" aria-live="polite"></div>
       <div class="events__empty reveal" id="eventsEmpty">
-        <span class="book__tag book__tag--paused">Between sessions</span>
-        <h3>No active slots at the moment</h3>
-        <p>We announce upcoming weekend sessions ahead of time on our WhatsApp broadcast—including court location, timings, and entry details. Join the broadcast so you get first dibs as soon as registration opens.</p>
-        <a class="book__btn book__btn--ghost" data-link="whatsappGroup" href="#" target="_blank" rel="noopener">Join WhatsApp Broadcast</a>
+        <div class="events__empty-copy">
+          <span class="book__tag book__tag--paused">Between sessions</span>
+          <h3>No active slots at the moment</h3>
+          <p>We announce upcoming weekend sessions ahead of time on our WhatsApp broadcast—including court location, timings, and entry details. Join the broadcast so you get first dibs as soon as registration opens.</p>
+          <a class="book__btn book__btn--ghost" data-link="whatsappGroup" href="#" target="_blank" rel="noopener">Join WhatsApp Broadcast</a>
+        </div>
+        <ul class="expect" aria-label="What to expect at a session">
+          <li><span class="expect__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Weekend sessions</b>Saturdays and Sundays</span></li>
+          <li><span class="expect__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span><b>Indoor courts in Kochi</b>Venue shared with every session</span></li>
+          <li><span class="expect__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/></svg></span><span><b>All skill levels welcome</b>Skill-matched doubles rotations</span></li>
+          <li><span class="expect__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h1M20 14v1"/></svg></span><span><b>QR entry pass</b>Sent to your email after booking</span></li>
+        </ul>
       </div>
     </section>
 
@@ -227,15 +239,12 @@
       <div class="moments__grid">
         <a class="mshot mshot--cover reveal" href="/gallery" aria-label="Open the gallery: Full house">
           <img src="/gallery/photos/photo-04.jpg" alt="RacketHeads Kochi players on court on a full session day" width="2000" height="2000" loading="lazy" decoding="async" />
-          <span class="mshot__cap">Full house</span>
         </a>
         <a class="mshot reveal" style="--d:.1s" href="/gallery" aria-label="Open the gallery: Rally time">
           <img src="/gallery/posters/reel-02.jpg" alt="A fast rally during a RacketHeads Kochi session" loading="lazy" decoding="async" />
-          <span class="mshot__cap">Rally time</span>
         </a>
         <a class="mshot reveal" style="--d:.2s" href="/gallery" aria-label="Open the gallery: Team RacketHeads">
           <img src="/gallery/thumbs/photo-02.jpg" alt="Team RacketHeads together on court" loading="lazy" decoding="async" />
-          <span class="mshot__cap">Team RacketHeads</span>
         </a>
       </div>
       <div class="moments__foot">
@@ -348,7 +357,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="/content.js?v=20261129e"></script>
-  <script src="/main.js?v=20261129e"></script>
+  <script src="/content.js?v=20261129g"></script>
+  <script src="/main.js?v=20261129g"></script>
 </body>
 </html>
