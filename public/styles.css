@@ -1686,3 +1686,23 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 @media (max-width: 760px) { .events__empty { grid-template-columns: 1fr; } }
 .events__empty { justify-items: stretch; }
 .expect { width: 100%; }
+
+/* ================= Gallery: bento layout (switch back with galleryLayout: "masonry" in content.js) ================= */
+.gallery--blend .grid.grid--bento {
+  display: grid; columns: auto; align-items: stretch;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: clamp(150px, 15vw, 230px);
+  grid-auto-flow: row dense; gap: 14px;
+}
+.grid--bento .tile { height: 100%; margin: 0; }
+.grid--bento .tile img, .grid--bento .tile video { width: 100%; height: 100%; object-fit: cover; }
+.grid--bento .tile.is-hidden { display: none; }
+.grid--bento .b-feature { grid-column: span 2; grid-row: span 2; }
+.grid--bento .b-tall { grid-row: span 2; }
+.grid--bento .b-wide { grid-column: span 2; }
+@media (max-width: 1023px) {
+  .gallery--blend .grid.grid--bento { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: clamp(140px, 24vw, 220px); }
+}
+@media (max-width: 640px) {
+  .gallery--blend .grid.grid--bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 44vw; gap: 10px; }
+}

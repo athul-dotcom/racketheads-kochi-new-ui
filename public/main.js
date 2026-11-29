@@ -412,7 +412,63 @@
       return w && h ? h / w : 1;
     };
     let lastCols = 0;
+    /* Bento layout (content.js: galleryLayout "bento"): an even grid where the first item is a large
+       feature tile, upright photos/reels get tall tiles, landscape shots sometimes get wide ones.
+       Set galleryLayout to "masonry" to go back to the Pinterest-style columns below. */
+    const bentoCols = () => (innerWidth >= 1024 ? 4 : innerWidth > 640 ? 3 : 2); // same steps as the CSS
+    const SPAN = { "b-feature": [2, 2], "b-tall": [1, 2], "b-wide": [2, 1], sq: [1, 1] };
+    // Lay tiles out the way CSS grid "dense" packing does; returns the number of empty cells above the last row
+    function packHoles(kinds, cols) {
+      const rows = [];
+      const free = (r, c) => !(rows[r] && rows[r][c]);
+      const take = (r, c) => { (rows[r] = rows[r] || [])[c] = 1; };
+      for (const k of kinds) {
+        const [w, h] = SPAN[k];
+        let placed = false;
+        for (let r = 0; !placed; r++) {
+          for (let c = 0; c + w <= cols && !placed; c++) {
+            let ok = true;
+            for (let dr = 0; dr < h && ok; dr++) for (let dc = 0; dc < w && ok; dc++) ok = free(r + dr, c + dc);
+            if (ok) { for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) take(r + dr, c + dc); placed = true; }
+          }
+        }
+      }
+      let holes = 0;
+      for (let r = 0; r < rows.length; r++) for (let c = 0; c < cols; c++) if (free(r, c)) holes++;
+      return holes;
+    }
+    function layoutBento() {
+      grid.classList.add("grid--bento");
+      const shown = allTiles.filter((t) => !t.classList.contains("is-hidden"));
+      let wideTurn = 0;
+      const kinds = shown.map((t, n) => {
+        const r = ratioOf(t); // height / width
+        if (n === 0) return "b-feature";
+        if (r >= 1.25) return "b-tall";
+        if (r <= 0.7 && wideTurn++ % 2 === 0) return "b-wide";
+        return "sq";
+      });
+      // finish with a full last row: try other sizes for the last few tiles and keep the best fit
+      const cols = bentoCols();
+      if (packHoles(kinds, cols)) {
+        const k = Math.min(5, kinds.length - 1), base = kinds.slice(), opts = ["sq", "b-tall", "b-wide"];
+        let best = { holes: packHoles(base, cols), changes: 0, kinds: base };
+        for (let m = 0; m < Math.pow(3, k); m++) {
+          const trial = base.slice(); let x = m, changes = 0;
+          for (let j = 0; j < k; j++) { const i = base.length - k + j; trial[i] = opts[x % 3]; x = Math.floor(x / 3); if (trial[i] !== base[i]) changes++; }
+          const holes = packHoles(trial, cols);
+          if (holes < best.holes || (holes === best.holes && changes < best.changes)) best = { holes, changes, kinds: trial };
+        }
+        kinds.splice(0, kinds.length, ...best.kinds);
+      }
+      allTiles.forEach((t) => t.classList.remove("b-feature", "b-tall", "b-wide"));
+      shown.forEach((t, i) => { if (kinds[i] !== "sq") t.classList.add(kinds[i]); });
+      lastCols = cols;
+      grid.replaceChildren(...allTiles);
+    }
     function layoutGrid() {
+      if ((S.galleryLayout || "bento") === "bento") return layoutBento();
+      grid.classList.remove("grid--bento");
       const cols = innerWidth >= 1024 ? 3 : innerWidth > 330 ? 2 : 1;
       lastCols = cols;
       const colEls = Array.from({ length: cols }, () => { const d = document.createElement("div"); d.className = "gcol"; return d; });
@@ -425,7 +481,7 @@
       });
       grid.replaceChildren(...colEls, hold);
     }
-    let gt; addEventListener("resize", () => { clearTimeout(gt); gt = setTimeout(() => { const c = innerWidth >= 1024 ? 3 : innerWidth > 330 ? 2 : 1; if (c !== lastCols) layoutGrid(); }, 150); });
+    let gt; addEventListener("resize", () => { clearTimeout(gt); gt = setTimeout(() => { const c = (S.galleryLayout || "bento") === "bento" ? bentoCols() : innerWidth >= 1024 ? 3 : innerWidth > 330 ? 2 : 1; if (c !== lastCols) layoutGrid(); }, 150); });
     // items without a recorded shape: re-arrange once their real size is known
     allTiles.filter((t) => !(parseFloat(t.dataset.ratio) > 0)).forEach((t) => {
       const m = t.querySelector("img, video"); if (!m) return;

@@ -81,6 +81,9 @@ window.SITE = {
   // While this list is empty, placeholder tiles are shown.
   // ratio = height ÷ width (e.g. 1.78 for an upright phone video, 0.56 for a landscape one).
   // If you leave it out, the page measures the file itself.
+  // Gallery layout: "bento" (even grid with a large feature tile) or "masonry" (the original Pinterest-style columns)
+  galleryLayout: "bento",
+
   gallery: [
     // Captions are placeholders — change them to anything you like.
     { type: "photo", src: "/gallery/photos/photo-04.jpg", thumb: "/gallery/thumbs/photo-04.jpg", ratio: 1.0, caption: "Full house" },
