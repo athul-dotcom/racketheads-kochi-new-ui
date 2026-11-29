@@ -708,3 +708,88 @@
     });
   }
 })();
+
+/* Home Moments: "depth field" — club photos drift out of the depth towards the viewer
+   through a slowly turning 3D tunnel, with the title in the middle. Plain JS, no libraries. */
+(function () {
+  const root = document.querySelector("[data-depth]");
+  if (!root) return;
+  const stage = root.querySelector(".depth__stage");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const IMAGES = [
+    "gallery/thumbs/photo-04.jpg", "gallery/posters/reel-02.jpg", "gallery/thumbs/photo-01.jpg",
+    "gallery/thumbs/photo-05.jpg", "gallery/posters/reel-01.jpg", "gallery/thumbs/photo-02.jpg",
+    "gallery/posters/reel-04.jpg", "gallery/thumbs/photo-03.jpg", "gallery/posters/reel-03.jpg",
+    "gallery/thumbs/photo-06.jpg", "gallery/posters/reel-05.jpg", "gallery/thumbs/photo-07.jpg",
+    "gallery/posters/reel-06.jpg",
+  ];
+  // settings (same ideas as the reference: count, depth, spread, speed, entry burst, scroll boost, rotation)
+  const COUNT = innerWidth < 700 ? 24 : 40;
+  const DEPTH = 2200;          // how far back the tunnel goes (px)
+  const NEAR = 520;           // cards fade out as they pass this point
+  const SPEED = 150;          // px per second at rest
+  const ENTRY_BURST = 7;      // speed multiplier when the section first appears
+  const ENTRY_TIME = 2.6;     // seconds for the burst to settle
+  const SCROLL_BOOST = 6;     // extra speed from scrolling
+  const ROTATION = -5;        // degrees per second (counter-clockwise)
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const cards = [];
+  for (let i = 0; i < COUNT; i++) {
+    const el = document.createElement("figure");
+    el.className = "depth__card";
+    const img = new Image();
+    img.src = IMAGES[i % IMAGES.length];
+    img.alt = ""; img.decoding = "async"; img.loading = "lazy";
+    el.appendChild(img);
+    stage.appendChild(el);
+    // place cards on a ring around the middle so the title stays clear
+    const angle = (i / COUNT) * Math.PI * 2 + rand(-0.2, 0.2);
+    const radius = rand(0.8, 1.25);
+    cards.push({ el, angle, radius, z: -rand(0, DEPTH), tilt: rand(-8, 8) });
+  }
+
+  let w = 0, h = 0;
+  const size = () => { const r = root.getBoundingClientRect(); w = r.width; h = r.height; };
+  size(); addEventListener("resize", size);
+
+  let visible = false, startedAt = 0, rot = 0, last = performance.now(), boost = 0, lastY = scrollY;
+  addEventListener("scroll", () => { boost = Math.min(boost + Math.abs(scrollY - lastY) * 0.02, SCROLL_BOOST); lastY = scrollY; }, { passive: true });
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !startedAt) startedAt = performance.now();
+    if (visible) { last = performance.now(); requestAnimationFrame(tick); }
+  }, { threshold: 0.05 }).observe(root);
+
+  function place(c) {
+    const spreadX = w * 0.5, spreadY = h * 0.5;
+    const x = Math.cos(c.angle) * c.radius * spreadX;
+    const y = Math.sin(c.angle) * c.radius * spreadY;
+    // fade in from the far end, fade out as it comes past the viewer
+    const far = Math.min(1, Math.max(0, (c.z + DEPTH - 500) / 1100)); // far-away photos (near the middle) stay faint
+    const near = Math.min(1, Math.max(0, (NEAR - c.z) / 260));
+    c.el.style.opacity = (far * near).toFixed(3);
+    c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotate(${c.tilt}deg)`;
+  }
+
+  function tick(now) {
+    if (!visible) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - startedAt) / 1000;
+    const burst = t < ENTRY_TIME ? 1 + (ENTRY_BURST - 1) * Math.pow(1 - t / ENTRY_TIME, 2) : 1;
+    boost *= 0.92;
+    const v = SPEED * (burst + boost);
+    rot += ROTATION * dt;
+    stage.style.transform = `rotate(${rot.toFixed(2)}deg)`;
+    for (const c of cards) {
+      c.z += v * dt;
+      if (c.z > NEAR + 120) { c.z = -DEPTH; c.angle += rand(-0.6, 0.6); c.radius = rand(0.8, 1.25); }
+      place(c);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  if (reduce) { size(); cards.forEach(place); } // still picture for reduced motion
+  else cards.forEach(place);
+})();
