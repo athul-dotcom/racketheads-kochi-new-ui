@@ -1783,3 +1783,7 @@ textarea.reg-input { resize: none; line-height: 1.5; }
   .fbottom { grid-template-columns: 1fr; gap: 22px; }
   .fbottom .fbrand, .fbottom .fplace { grid-column: 1; }
 }
+/* Location lines up with the cards' contents: pin centred under the round icons, text under the card text */
+.fbottom .fplace { padding-left: 16px; gap: 14px; }
+.fbottom .fplace svg { width: 42px; height: 20px; flex: none; }
+.fbottom .fplace { padding-left: 17px; } /* card padding + its 1px border */
