@@ -1857,3 +1857,43 @@ textarea.reg-input { resize: none; line-height: 1.5; }
 /* Follow on Instagram: equal space before the icon and after the text, on every screen size */
 .depth__ctas .depth__ig { padding-left: 1.2em; padding-right: 1.2em; justify-content: center; }
 @media (max-width: 600px) { .depth__ctas .book__btn { width: min(100%, 248px); } }
+
+/* ==== Gallery "All": Drift Wall (columns of photos drifting up and down) ==== */
+.drift-wall { display: none; }
+.gallery.is-drift .drift-wall { display: block; }
+.gallery.is-drift .grid, .gallery.is-drift .gallery__more-wrap { display: none; }
+.gallery.is-drift { padding-bottom: 20px; }
+.drift-wall {
+  position: relative; height: min(90svh, 880px); min-height: 480px; margin-top: 34px;
+  margin-inline: calc(var(--gutter) * -1); overflow: hidden; isolation: isolate;
+  --dw-tile-w: 220px; --dw-tile-h: 146px; --dw-gap: 18px; --dw-radius: 14px; --dw-lift: 64px;
+  perspective: 1200px; perspective-origin: 50% 50%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 92%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 92%, transparent 100%), linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
+  mask-composite: intersect;
+}
+.drift-wall__plane { position: absolute; top: 50%; left: 50%; display: flex; flex-direction: row; transform-style: preserve-3d; transform-origin: 50% 50%; will-change: transform; }
+.drift-wall__col { position: relative; width: calc(var(--dw-tile-w) + var(--dw-gap)); transform-style: preserve-3d; }
+.drift-wall__track { display: flex; flex-direction: column; will-change: transform; transform-style: preserve-3d; }
+.drift-wall__plane, .drift-wall__col, .drift-wall__track { pointer-events: none; }
+.drift-wall__tile {
+  position: relative; display: block; width: 100%; height: calc(var(--dw-tile-h) + var(--dw-gap));
+  flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; outline: none; transform-style: preserve-3d; pointer-events: auto;
+}
+.drift-wall__inner {
+  position: absolute; inset: calc(var(--dw-gap) / 2); display: block; overflow: hidden;
+  border-radius: var(--dw-radius); background: #e9e2c8; transform: translateZ(0); pointer-events: none;
+  box-shadow: 0 10px 24px rgba(59, 36, 112, .12);
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1), box-shadow .42s cubic-bezier(.22, 1, .36, 1);
+}
+.drift-wall__tile img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.drift-wall__tile.is-active .drift-wall__inner, .drift-wall__tile:focus-visible .drift-wall__inner { transform: translateZ(var(--dw-lift)); box-shadow: 0 24px 50px -14px rgba(59, 36, 112, .45); }
+.drift-wall__tile:focus-visible .drift-wall__inner { box-shadow: 0 24px 50px -14px rgba(59, 36, 112, .45), 0 0 0 2px #fff; }
+@media (max-width: 700px) {
+  .drift-wall {
+    height: 82svh; min-height: 420px; margin-top: 24px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 93%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 93%, transparent 100%);
+  }
+}

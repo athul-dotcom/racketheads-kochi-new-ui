@@ -793,3 +793,129 @@
   if (reduce) { size(); cards.forEach(place); } // still picture for reduced motion
   else cards.forEach(place);
 })();
+
+/* ==== Gallery "All": Drift Wall ==== */
+(function () {
+  const wall = document.getElementById("driftWall");
+  const grid = document.getElementById("grid");
+  if (!wall || !grid) return;
+  const section = document.getElementById("gallery");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // settings (same names and ideas as the component)
+  const cfg = () => {
+    // fit whole photos across the screen: the columns always fit inside the wall's width
+    const phone = innerWidth < 700, W = wall.clientWidth || innerWidth;
+    const columns = phone ? 2 : innerWidth < 900 ? 3 : innerWidth < 1300 ? 4 : 5;
+    const gap = phone ? 12 : 18, side = phone ? 12 : Math.round(W * 0.05);
+    const tileWidth = Math.floor(Math.min(phone ? 999 : 240, (W - side * 2) / columns - gap));
+    return {
+      columns, tileWidth, tileHeight: Math.round(tileWidth * 0.66), gap,
+      tilt: 0, turn: 0, roll: 0, depth: 0, speed: 42, variance: 0.45, parallax: 0,
+    };
+  };
+  const columnFactor = (i, v) => 1 + v * ((((i * 0.6180339887 + 0.35) % 1) * 2) - 1);
+
+  let plane, tracks = [], meta = [], offsets = [], velocities = [], base = [];
+  let hoveredCol = -1, pointer = { x: 0, y: 0 }, damped = { x: 0, y: 0 }, last = null, running = false, C;
+
+  function collectItems() {
+    // one entry per gallery tile: its picture (photo, or video cover) and its index for the preview
+    return [...grid.querySelectorAll(".tile:not(.tile--ph)")]
+      .sort((a, b) => a.dataset.i - b.dataset.i)
+      .map((t) => {
+        const img = t.querySelector("img"), vid = t.querySelector("video");
+        const src = img ? img.currentSrc || img.src : vid && (vid.getAttribute("poster") || "");
+        return src ? { src, i: t.dataset.i, type: t.dataset.type } : null;
+      })
+      .filter(Boolean);
+  }
+
+  function build() {
+    const items = collectItems();
+    if (!items.length) return;
+    C = cfg();
+    wall.style.setProperty("--dw-tile-w", C.tileWidth + "px");
+    wall.style.setProperty("--dw-tile-h", C.tileHeight + "px");
+    wall.style.setProperty("--dw-gap", C.gap + "px");
+    const cols = Array.from({ length: C.columns }, () => []);
+    items.forEach((it, i) => cols[i % C.columns].push(it));
+    // a column needs enough tiles; reuse the list when there are few photos
+    cols.forEach((col, c) => { let k = c; while (col.length < 4) col.push(items[k++ % items.length]); });
+    const unit = C.tileHeight + C.gap, H = wall.clientHeight || 640;
+    plane = document.createElement("div");
+    plane.className = "drift-wall__plane";
+    tracks = []; meta = [];
+    cols.forEach((col, c) => {
+      const colEl = document.createElement("div"); colEl.className = "drift-wall__col";
+      const track = document.createElement("div"); track.className = "drift-wall__track";
+      const copyHeight = Math.max(unit, col.length * unit);
+      const copies = Math.max(2, Math.ceil((H * 1.6) / copyHeight) + 1);
+      for (let k = 0; k < copies; k++) col.forEach((it) => {
+        const tile = document.createElement("button");
+        tile.type = "button"; tile.className = "drift-wall__tile"; tile.dataset.col = c; tile.dataset.i = it.i;
+        tile.setAttribute("aria-label", it.type === "video" ? "Open video" : "Open photo");
+        tile.innerHTML = `<span class="drift-wall__inner"><img src="${it.src}" alt="" loading="lazy" decoding="async" draggable="false"></span>`;
+        track.appendChild(tile);
+      });
+      colEl.appendChild(track); plane.appendChild(colEl); tracks.push(track); meta.push({ copyHeight });
+    });
+    wall.replaceChildren(plane);
+    offsets = meta.map((m, c) => m.copyHeight * ((c * 0.37) % 1));
+    velocities = meta.map(() => 0);
+    base = meta.map((_, c) => C.speed * columnFactor(c, C.variance) * (c % 2 === 0 ? 1 : -1));
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+
+  function tick(ts) {
+    if (last === null) last = ts;
+    const dt = Math.min(0.05, Math.max(0, ts - last) / 1000); last = ts;
+    if (plane) {
+      const maxTilt = C.parallax * 8, damp = 1 - Math.exp(-dt / 0.12);
+      damped.x += (pointer.x * maxTilt - damped.x) * damp;
+      damped.y += (-pointer.y * maxTilt - damped.y) * damp;
+      plane.style.transform = `translate(-50%, -50%) scale(1) rotateX(${C.tilt + damped.y}deg) rotateY(${C.turn + damped.x}deg) rotateZ(${C.roll}deg) translateZ(${-C.depth}px)`;
+      if (!reduce) tracks.forEach((el, c) => {
+        const target = hoveredCol === c ? 0 : base[c];
+        const ease = 1 - Math.exp(-dt / (target === 0 ? 0.16 : 0.28));
+        velocities[c] += (target - velocities[c]) * ease;
+        let next = offsets[c] + velocities[c] * dt;
+        next = ((next % meta[c].copyHeight) + meta[c].copyHeight) % meta[c].copyHeight;
+        offsets[c] = next;
+        el.style.transform = `translate3d(0, ${-next}px, 0)`;
+      });
+      else tracks.forEach((el, c) => { el.style.transform = `translate3d(0, ${-offsets[c]}px, 0)`; });
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // pointer: lean the wall, pause the column under the pointer and lift its tile
+  let active = null;
+  wall.addEventListener("pointermove", (e) => {
+    const r = wall.getBoundingClientRect();
+    if (!reduce) pointer = { x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 };
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const tile = hit && hit.closest ? hit.closest(".drift-wall__tile") : null;
+    if (tile === active) return;
+    if (active) active.classList.remove("is-active");
+    active = tile; hoveredCol = tile ? +tile.dataset.col : -1;
+    if (tile) tile.classList.add("is-active");
+  });
+  wall.addEventListener("pointerleave", () => { pointer = { x: 0, y: 0 }; hoveredCol = -1; if (active) active.classList.remove("is-active"); active = null; });
+  // open the same preview window the grid uses
+  wall.addEventListener("click", (e) => {
+    const tile = e.target.closest(".drift-wall__tile"); if (!tile) return;
+    const g = grid.querySelector(`.tile[data-i="${tile.dataset.i}"]`); if (g) g.click();
+  });
+
+  // "All" shows the wall, "Photos" / "Videos" show the normal grid
+  const setMode = (filter) => section.classList.toggle("is-drift", filter === "all");
+  document.querySelectorAll(".filter").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.filter)));
+  setMode((document.querySelector(".filter.is-active") || {}).dataset?.filter || "all");
+
+  // the gallery grid is filled by the page script; build once its tiles are there
+  const waitForTiles = new MutationObserver(() => { if (grid.querySelector(".tile:not(.tile--ph)")) { waitForTiles.disconnect(); setTimeout(build, 300); } });
+  waitForTiles.observe(grid, { childList: true, subtree: true });
+  if (grid.querySelector(".tile:not(.tile--ph)")) build();
+  let rt, lastCols = 0; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { const k = cfg().columns + ":" + cfg().tileWidth; if (k !== lastCols) { lastCols = k; build(); } }, 200); });
+})();
