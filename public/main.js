@@ -268,7 +268,13 @@
     const v = visible(), k = v.indexOf(i);
     stage.innerHTML = it.type === "video"
       ? `<video src="${esc(it.src)}" ${it.poster ? `poster="${esc(it.poster)}"` : ""} controls autoplay playsinline></video>`
-      : `<img src="${esc(it.src)}" alt="${esc(it.caption || "")}" />`;
+      : `<img src="${esc(it.thumb || it.src)}" alt="${esc(it.caption || "")}" decoding="async" />`;
+    if (it.type !== "video" && it.thumb && it.thumb !== it.src) {
+      const full = new Image(); full.decoding = "async"; full.src = it.src;
+      const swap = () => { const im = $("img", stage); if (im && cur === i) im.src = it.src; };
+      (full.decode ? full.decode() : Promise.reject()).then(swap, () => { full.onload = swap; });
+    }
+    [k + 1, k - 1].forEach((n) => { const o = items[v[(n + v.length) % v.length]]; if (o && o.type !== "video" && o.src) { const pre = new Image(); pre.decoding = "async"; pre.src = o.src; } });
     $("#lbTitle").textContent = it.caption || (it.type === "video" ? "Video" : "Photo");
     const lbLike = $("#lbLike"); if (lbLike) { lbLike.dataset.like = likeId(it); paintLike(lbLike.dataset.like); }
     $("#lbCount").textContent = k >= 0 ? `${k + 1} of ${v.length}` : "";
@@ -535,7 +541,7 @@
   $$(".reveal").forEach((el) => io.observe(el));
 
   /* ---------- Smooth vertical scrolling (Lenis) ---------- */
-  if (window.Lenis && !reduce) {
+  if (window.Lenis && !reduce && matchMedia("(hover: hover) and (pointer: fine)").matches) {
     lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
     const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
@@ -874,7 +880,7 @@
       const maxTilt = C.parallax * 8, damp = 1 - Math.exp(-dt / 0.12);
       damped.x += (pointer.x * maxTilt - damped.x) * damp;
       damped.y += (-pointer.y * maxTilt - damped.y) * damp;
-      plane.style.transform = `translate(-50%, -50%) scale(1) rotateX(${C.tilt + damped.y}deg) rotateY(${C.turn + damped.x}deg) rotateZ(${C.roll}deg) translateZ(${-C.depth}px)`;
+      plane.style.transform = "translate(-50%, -50%)";
       if (!reduce) tracks.forEach((el, c) => {
         const target = hoveredCol === c ? 0 : base[c];
         const ease = 1 - Math.exp(-dt / (target === 0 ? 0.16 : 0.28));
@@ -886,8 +892,14 @@
       });
       else tracks.forEach((el, c) => { el.style.transform = `translate3d(0, ${-offsets[c]}px, 0)`; });
     }
-    requestAnimationFrame(tick);
+    if (wallLive()) requestAnimationFrame(tick); else { running = false; last = null; }
   }
+  // pause when the wall is off screen, hidden (Photos / Videos) or the tab is in the background
+  let onScreen = true;
+  const wallLive = () => onScreen && !document.hidden && section.classList.contains("is-drift");
+  const wake = () => { if (plane && !running && wallLive()) { running = true; requestAnimationFrame(tick); } };
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); }, { rootMargin: "200px 0px" }).observe(wall);
+  document.addEventListener("visibilitychange", wake);
 
   // pointer: lean the wall, pause the column under the pointer and lift its tile
   let active = null;
@@ -909,7 +921,7 @@
   });
 
   // "All" shows the wall, "Photos" / "Videos" show the normal grid
-  const setMode = (filter) => section.classList.toggle("is-drift", filter === "all");
+  const setMode = (filter) => { section.classList.toggle("is-drift", filter === "all"); wake(); };
   document.querySelectorAll(".filter").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.filter)));
   setMode((document.querySelector(".filter.is-active") || {}).dataset?.filter || "all");
 

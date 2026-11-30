@@ -1897,3 +1897,18 @@ textarea.reg-input { resize: none; line-height: 1.5; }
     mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 93%, transparent 100%);
   }
 }
+
+/* ==== Smooth scrolling on every device ==== */
+html { -webkit-text-size-adjust: 100%; }
+body { touch-action: manipulation; }
+/* Drift Wall is flat now: no 3D layers to redraw; a hovered photo grows a little instead */
+.drift-wall { perspective: none; }
+.drift-wall__plane, .drift-wall__col, .drift-wall__track, .drift-wall__tile { transform-style: flat; }
+.drift-wall__col { will-change: auto; }
+.drift-wall__tile.is-active .drift-wall__inner, .drift-wall__tile:focus-visible .drift-wall__inner { transform: scale(1.05); z-index: 1; }
+/* phones and tablets: no live blur behind the bar while scrolling (a near-solid colour looks the same and scrolls far lighter) */
+@media (hover: none), (pointer: coarse) {
+  .nav.is-scrolled { background: rgba(24, 12, 52, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav { transition: background .3s var(--ease), box-shadow .3s; }
+  html { scroll-behavior: auto; }
+}
