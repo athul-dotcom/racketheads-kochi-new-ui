@@ -541,11 +541,24 @@
   $$(".reveal").forEach((el) => io.observe(el));
 
   /* ---------- Smooth vertical scrolling (Lenis) ---------- */
-  if (window.Lenis && !reduce && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    lenis = new Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
-    const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
-    requestAnimationFrame(raf);
-  }
+  // Only for a mouse / trackpad on a wide screen. Phones, tablets and the browser's phone view use
+  // native scrolling. Re-checked live, so switching screen size (or DevTools device mode) swaps it.
+  const wantsLenis = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px)");
+  let lenisRaf = 0;
+  const lenisLoop = (t) => { if (!lenis) return; lenis.raf(t); lenisRaf = requestAnimationFrame(lenisLoop); };
+  const setLenis = () => {
+    const on = !!window.Lenis && !reduce && wantsLenis.matches;
+    if (on && !lenis) {
+      // light and quick: follows the wheel closely instead of gliding on for a long time
+      lenis = new Lenis({ lerp: 0.14, smoothWheel: true, wheelMultiplier: 1 });
+      lenisRaf = requestAnimationFrame(lenisLoop);
+    } else if (!on && lenis) {
+      cancelAnimationFrame(lenisRaf); lenis.destroy(); lenis = null;
+      document.documentElement.classList.remove("lenis", "lenis-smooth", "lenis-stopped", "lenis-scrolling");
+    }
+  };
+  setLenis();
+  (wantsLenis.addEventListener ? wantsLenis.addEventListener("change", setLenis) : wantsLenis.addListener(setLenis));
   const nav = $("#nav");
   // the bar only covers content when it is pinned (fixed); now it scrolls away, so no offset
   const navH = () => (getComputedStyle(nav).position === "fixed" ? nav.offsetHeight : 0);
