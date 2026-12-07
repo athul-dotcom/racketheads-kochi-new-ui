@@ -1924,22 +1924,3 @@ html {
 }
 html:has(main > .hero:first-child) { background-image: linear-gradient(to bottom, #120A26 0, #120A26 50%, #120A22 50%, #120A22 100%); }
 body { min-height: 100vh; min-height: 100svh; }
-
-/* ==== Home hero, WHOOP-style: one plain sentence with the club's name, one white JOIN NOW button ==== */
-.hero__title--plain {
-  font-family: var(--body); font-weight: 500; text-transform: none; letter-spacing: -.035em; line-height: 1.04;
-  font-size: clamp(2.3rem, 6.2vw, 6rem);
-}
-.hero__title--plain .line + .line > span { animation-delay: .16s; }
-.hero__title--plain .line:last-child > span { animation-delay: .28s; }
-/* laptop and tablet: "Play, compete and connect" on one line; phones: three even lines */
-@media (min-width: 601px) { .hero__title--plain .line--pair { display: inline-block; } }
-.hero__copy:has(.hero__title--plain) { display: flex; flex-direction: column; align-items: center; }
-.play--join {
-  margin-top: clamp(56px, 14vh, 150px);
-  background: var(--white); color: #111; border: 0; border-radius: 10px;
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  font: 700 .9rem var(--body); letter-spacing: .14em; text-transform: uppercase; padding: 1.15em 2.6em;
-}
-.play--join:hover { background: var(--white); color: #111; transform: scale(1.04); }
-@media (max-width: 600px) { .hero__title--plain { font-size: clamp(2.1rem, 10vw, 2.8rem); } .play--join { margin-top: clamp(40px, 10vh, 90px); } }
