@@ -94,7 +94,7 @@ p { text-wrap: pretty; }
 }
 .nav__brand { display: block; line-height: 0; flex: none; }
 .nav__brand img { height: calc(var(--nav-h) - 12px); width: auto; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .35)); }
-/* Top bar mark: the RHK logo (a badminton player in the K) */
+/* Top bar logo link: no underline */
 .nav__brand { text-decoration: none; }
 .nav__links { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .nav__links a {
