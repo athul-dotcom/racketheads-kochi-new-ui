@@ -558,8 +558,10 @@ a.fcard:hover { background: rgba(255, 255, 255, .06); border-color: rgba(232, 90
    Landscape phones handled separately                        */
 @media (min-width: 1441px) {
   :root { --gutter: clamp(64px, 7vw, 140px); --nav-h: 84px; }
-  .section { max-width: 1600px; margin-inline: auto; }
-  .journey, .session { max-width: none; }
+  /* Big monitors: every section's background runs the full width of the screen (so its fade
+     covers the video edge to edge); only the content stays in a centred 1600px column,
+     by widening the side gutter instead of capping the section itself. */
+  .section, .page-hero { --gutter: max(clamp(64px, 7vw, 140px), calc((100vw - 1600px) / 2 + clamp(64px, 7vw, 140px))); }
 }
 
 /* Tablets / iPad / small laptops */
